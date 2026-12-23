@@ -28,6 +28,12 @@ export const webhooksListTool: ReadToolDef<typeof inputSchema> = {
     'auth (the endpoint is defined only for client-credentials tokens) — a self-host ' +
     'deployment feature, not available on the hosted multi-tenant service.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   preferredAuth: '2lo',
   requiredAuthModes: ['2lo'],

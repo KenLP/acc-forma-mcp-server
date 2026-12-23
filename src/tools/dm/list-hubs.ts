@@ -15,6 +15,12 @@ export const listHubsTool: ReadToolDef<typeof inputSchema> = {
     'that dm_list_projects and admin_list_projects accept. When a hub allow-list is ' +
     'configured, only allow-listed hubs are returned.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   preferredAuth: '2lo',
   scope: { kind: 'discovery' },
   scopes: ['data:read'],

@@ -40,6 +40,12 @@ export const aecdmAggregateByParameterTool: ReadToolDef<typeof inputSchema> = {
     'parameters (Level, Base Constraint, Top Constraint, Host), so grouping by ' +
     'them returns no useful data.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'unmappable', resource: 'AECDM element group id' },

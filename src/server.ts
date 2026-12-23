@@ -78,6 +78,7 @@ export function buildServer(ctx: ToolContext, options: BuildServerOptions = {}):
         tool.name,
         tool.description,
         base.shape,
+        tool.annotations ?? {},
         wrapReadTool(readTool, ctx),
       );
     } else {
@@ -90,6 +91,7 @@ export function buildServer(ctx: ToolContext, options: BuildServerOptions = {}):
         tool.name,
         tool.description,
         extendedShape,
+        tool.annotations ?? {},
         // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
         wrapMutationTool(mutTool, ctx) as any,
       );

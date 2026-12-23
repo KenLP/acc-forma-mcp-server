@@ -23,6 +23,12 @@ export const adminListProjectsTool: ReadToolDef<typeof inputSchema> = {
     'than dm_list_projects: status, type, dates, and address. Takes a hub id, which ' +
     'dm_list_hubs returns. Requires the service account to hold the Account Admin role.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   preferredAuth: '2lo',
   // Account Admin API: not bounded by the robot's project membership — kept out of the
   // self-host bundle (see `accountLevel` in _types.ts).

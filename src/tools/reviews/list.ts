@@ -21,6 +21,12 @@ export const listReviewsTool: ReadToolDef<typeof inputSchema> = {
     'Returns review IDs, names, statuses, and due dates. This is a summary view — full ' +
     'detail for one review comes from reviews_get. Project IDs come from dm_list_projects.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

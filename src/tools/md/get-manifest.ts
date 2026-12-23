@@ -24,6 +24,12 @@ export const mdGetManifestTool: ReadToolDef<typeof inputSchema> = {
     "Model's semantic BIM queries (elements by category, parameter values, " +
     'element counts).',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   preferredAuth: '2lo',
   // /modelderivative/v2/designdata/{urn} is not project-scoped: the URN alone reaches any

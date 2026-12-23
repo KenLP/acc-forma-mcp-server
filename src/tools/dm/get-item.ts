@@ -18,6 +18,12 @@ export const getItemTool: ReadToolDef<typeof inputSchema> = {
     'item name, type, and tip (latest) version ID. Covers the tip version only — the full ' +
     'version history is available from dm_list_versions.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   preferredAuth: '2lo',
   scope: { kind: 'dm' },
   scopes: ['data:read'],

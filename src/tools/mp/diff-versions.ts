@@ -78,6 +78,12 @@ export const mpDiffVersionsTool: ReadToolDef<typeof inputSchema> = {
     'when `wait_seconds` elapses, the response includes a `diff_id` identifying the ' +
     'in-progress computation.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   // SSA is proven against the live API; 3LO is the mode Autodesk's own Model Properties
   // docs describe. 2LO is deliberately absent — it has never been exercised here, and

@@ -140,6 +140,12 @@ export const updateIssueTool: MutationToolDef<typeof inputSchema> = {
     'user\'s permitted statuses/attributes, which vary per issue and project workflow. ' +
     'Auth: SSA or 3LO required (2LO is not supported for the Issues API).',
   kind: 'mutation',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: true,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   scopes: ['data:read', 'data:write'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

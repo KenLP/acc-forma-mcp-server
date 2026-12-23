@@ -71,6 +71,7 @@ export type McpToolResult = {
 export interface ReadToolDef<TSchema extends z.ZodTypeAny> {
   name: string;
   title: string;
+  annotations?: ToolHints;
   description: string;
   kind: 'read';
   scopes: string[];
@@ -125,6 +126,7 @@ export interface MutationPreviewResult<TPayload = unknown> {
 export interface MutationToolDef<TSchema extends z.ZodTypeAny, TPayload = unknown> {
   name: string;
   title: string;
+  annotations?: ToolHints;
   description: string;
   kind: 'mutation';
   scopes: string[];
@@ -190,3 +192,11 @@ export interface MutationToolDef<TSchema extends z.ZodTypeAny, TPayload = unknow
 }
 
 export type AnyToolDef = ReadToolDef<z.ZodTypeAny> | MutationToolDef<z.ZodTypeAny>;
+
+/** MCP client guidance only. Server authorization is enforced separately. */
+export interface ToolHints {
+  readOnlyHint: boolean;
+  destructiveHint: boolean;
+  idempotentHint: boolean;
+  openWorldHint: boolean;
+}

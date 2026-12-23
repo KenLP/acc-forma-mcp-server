@@ -20,6 +20,12 @@ export const adminListUsersTool: ReadToolDef<typeof inputSchema> = {
     'the assigned_to field of issues_create and the reviewer_ids field of reviews_create ' +
     'accept. Requires the service account to hold the Account Admin role.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   preferredAuth: '2lo',
   // Account Admin API: not bounded by the robot's project membership — kept out of the
   // self-host bundle (see `accountLevel` in _types.ts).

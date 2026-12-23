@@ -66,6 +66,12 @@ export const aecdmQueryElementPositionsTool: ReadToolDef<typeof inputSchema> = {
     'geometry — linear (pipes, ducts) and planar (walls, floors) elements return ' +
     '`position: null`.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'unmappable', resource: 'AECDM element group id' },

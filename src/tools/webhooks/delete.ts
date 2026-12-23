@@ -26,6 +26,12 @@ export const webhooksDeleteTool: MutationToolDef<typeof inputSchema> = {
     'here. Requires 2-legged auth — a self-host deployment feature, not available on the ' +
     'hosted multi-tenant service.',
   kind: 'mutation',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: true,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read', 'data:write'],
   preferredAuth: '2lo',
   requiredAuthModes: ['2lo'],

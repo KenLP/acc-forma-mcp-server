@@ -18,6 +18,12 @@ export const getIssueTool: ReadToolDef<typeof inputSchema> = {
     'date, timestamps, and the permittedStatuses / permittedAttributes that indicate which ' +
     'transitions and edits the current identity may make. Issue IDs come from issues_list.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

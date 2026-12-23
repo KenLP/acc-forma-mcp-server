@@ -15,6 +15,12 @@ export const listRootCausesTool: ReadToolDef<typeof inputSchema> = {
     'The IDs returned are the values the root_cause_id field of issues_create and ' +
     'issues_update accepts.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

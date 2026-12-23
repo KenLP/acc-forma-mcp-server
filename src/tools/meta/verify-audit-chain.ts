@@ -53,6 +53,12 @@ export const metaVerifyAuditChainTool: ReadToolDef<typeof inputSchema> = {
     'itself. ' +
     'Returns the first invalid entry index if an inconsistency is found.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
   scopes: [],
   // Reads the local audit JSONL — no ACC hub or project is touched.
   scope: { kind: 'no-resource' },

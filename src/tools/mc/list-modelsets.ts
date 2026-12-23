@@ -22,6 +22,12 @@ export const mcListModelSetsTool: ReadToolDef<typeof inputSchema> = {
     'Administrator) — without it the API returns 404. Auth: SSA or 3LO (2LO not ' +
     'accepted).',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

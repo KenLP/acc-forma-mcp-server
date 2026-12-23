@@ -439,6 +439,12 @@ export const pinElementTool: MutationToolDef<typeof inputSchema, PinElementExecu
     'existing pins on the model if omitted, or can be provided explicitly for ' +
     'highest accuracy.',
   kind: 'mutation',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   scopes: ['data:read', 'data:write'],
   requiredAuthModes: ['ssa', '3lo'],
   // The issue is written to project_id, but to build the pushpin this tool first reads an

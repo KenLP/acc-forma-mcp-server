@@ -23,6 +23,12 @@ export const aecdmListCategoriesTool: ReadToolDef<typeof inputSchema> = {
     'likely uploaded before AEC Data Model was enabled on the hub; re-publishing ' +
     'the Revit file triggers indexing.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'unmappable', resource: 'AECDM element group id' },

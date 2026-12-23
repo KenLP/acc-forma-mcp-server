@@ -18,6 +18,12 @@ export const listTopFoldersTool: ReadToolDef<typeof inputSchema> = {
     'Returns the id and name of each root folder; dm_list_folder_contents takes those ids ' +
     'and lists what is inside.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   preferredAuth: '2lo',
   scope: { kind: 'dm' },
   scopes: ['data:read'],

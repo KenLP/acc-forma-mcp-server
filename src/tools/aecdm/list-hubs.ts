@@ -11,6 +11,12 @@ export const aecdmListHubsTool: ReadToolDef<typeof inputSchema> = {
     'Lists all AECDM (AEC Data Model) hubs accessible to this account. AECDM hub ' +
     'IDs are distinct from DM hub IDs and are used with aecdm_list_projects.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   // AECDM hub ids live in their own id space and carry no Data Management hub id, so

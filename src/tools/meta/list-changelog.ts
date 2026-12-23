@@ -72,6 +72,12 @@ export const metaListChangelogTool: ReadToolDef<typeof inputSchema> = {
     'the SHA-256 hash chain. Reads the local JSONL file only — no Autodesk API is called, ' +
     'and the chain itself is verified by meta_verify_audit_chain.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
   scopes: [],
   // Reads the local audit JSONL — no ACC hub or project is touched.
   scope: { kind: 'no-resource' },

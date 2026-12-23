@@ -21,6 +21,12 @@ export const aecdmListProjectsTool: ReadToolDef<typeof inputSchema> = {
     '(dataManagementProjectId, b.<guid>) for use with Issues/Reviews APIs — both ids in one call. ' +
     'Requires an AECDM hub ID from aecdm_list_hubs (not the same as a DM hub ID).',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   // The hub_id input is an AECDM-native hub id, which cannot be checked against the
