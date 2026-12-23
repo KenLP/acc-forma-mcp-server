@@ -455,7 +455,7 @@ Every mutation tool defaults to `dry_run=true`. Only an explicit `false` request
 
 To execute, re-call the same tool with `dry_run=false, approval_token=<token>`.
 
-> The two-step flow is the **default** (`FORMA_MUTATION_MODE=preview_required`). Operators may opt into `client_approval_only` (skips the token round-trip when the MCP client itself gates approvals) or `readonly` (blocks every write). See [Configuration](#configuration).
+> The two-step flow is the **default** (`FORMA_MUTATION_MODE=preview_required`). Operators may opt into `client_approval_only` (skips the token round-trip when the MCP client itself gates approvals) or `readonly` (blocks previews and writes). See [Configuration](#configuration).
 
 ```
 Claude: "Create an issue titled 'Leak at Level 3' in project xyz"
@@ -534,7 +534,7 @@ FORMA_READONLY=true
 FORMA_MUTATION_MODE=readonly
 ```
 
-`FORMA_READONLY=true` blocks mutation tools before preview. The `readonly` mutation mode permits previews, which may read APS for validation, and blocks execution.
+Both settings reject mutation tools before preview or execution, including calls with `dry_run=true` or an omitted flag.
 
 ### 5. Mutation modes
 
@@ -542,7 +542,7 @@ FORMA_MUTATION_MODE=readonly
 |---|---|
 | `preview_required` (default) | Must dry_run=true first; re-call with approval_token |
 | `client_approval_only` | Only explicit `dry_run=false` executes in one call with client approval. True or omitted returns a preview |
-| `readonly` | Preview only, execution blocked |
+| `readonly` | Reject both preview and execution |
 
 ---
 

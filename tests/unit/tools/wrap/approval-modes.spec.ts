@@ -76,7 +76,11 @@ it.each(['wrapper', 'sdk'])(
               flag === false &&
               (mode === 'client_approval_only' ||
                 (mode === 'preview_required' && token === 'valid'));
-            const isPreview = flag !== false;
+            const isPreview = mode !== 'readonly' && flag !== false;
+            if (mode === 'readonly') {
+              expect(audit.mock.calls.map(([e]) => e.stage)).toEqual(['denied_readonly']);
+              expect(result.structuredContent).toBeUndefined();
+            }
             expect(execute, [channel, mode, flag, token].join('/')).toHaveBeenCalledTimes(
               write ? 1 : 0,
             );

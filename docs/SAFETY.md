@@ -11,7 +11,7 @@ Every mutation tool call passes through this pipeline in order:
    └─ mismatch      → audit "denied_auth_mode" + stop
 1. Allow-list check      (per the tool's declared scope — see "Allow-list scoping")
    └─ refused       → audit "denied_allowlist" + stop
-2. FORMA_READONLY blocks all mutations. The readonly mode blocks execution only.
+2. FORMA_READONLY=true or FORMA_MUTATION_MODE=readonly rejects both preview and execution.
    └─ refused       → audit "denied_readonly" + stop
 3. Rate governance       (per-tool per-project hourly limits)
    └─ over limit    → audit "denied_rate_limit" + stop

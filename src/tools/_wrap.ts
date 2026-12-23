@@ -230,8 +230,7 @@ export function wrapMutationTool<T extends z.ZodTypeAny, TPayload = unknown>(
       enforceScope(tool, input);
 
       // 2. Readonly mode
-      // The emergency override blocks even preview. The readonly mode permits previews only.
-      if (!effectiveDryRun || ctx.env.FORMA_READONLY) checkNotReadonly(tool.name, ctx.env);
+      checkNotReadonly(tool.name, ctx.env);
 
       // 3. Rate governance
       if (projectId) checkRateLimit(tool.name, projectId, ctx.tenantId);
