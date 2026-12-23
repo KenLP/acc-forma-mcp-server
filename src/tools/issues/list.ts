@@ -1,11 +1,10 @@
+import { projectIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
 import { listIssues } from '../../apis/issues.js';
 
 const inputSchema = z.object({
-  project_id: z
-    .string()
-    .min(1)
+  project_id: projectIdSchema
     .describe('ACC project ID. Get from dm_list_projects or admin_list_projects.'),
   status: z
     .enum(['open', 'pending', 'in_review', 'closed', 'void'])

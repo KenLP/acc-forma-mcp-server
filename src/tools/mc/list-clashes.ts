@@ -1,15 +1,12 @@
+import { projectIdSchema, resourceIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
 import { getClashResults } from '../../apis/model-coordination.js';
 
 const inputSchema = z.object({
-  project_id: z
-    .string()
-    .min(1)
+  project_id: projectIdSchema
     .describe('ACC project ID (with or without b. prefix).'),
-  model_set_id: z
-    .string()
-    .min(1)
+  model_set_id: resourceIdSchema
     .describe('Modelset ID from mc_list_modelsets.'),
   version: z
     .number()

@@ -1,15 +1,12 @@
+import { issueIdSchema, projectIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
 import { getIssue } from '../../apis/issues.js';
 
 const inputSchema = z.object({
-  project_id: z
-    .string()
-    .min(1)
+  project_id: projectIdSchema
     .describe('ACC project ID.'),
-  issue_id: z
-    .string()
-    .min(1)
+  issue_id: issueIdSchema
     .describe('Issue ID from issues_list.'),
 });
 

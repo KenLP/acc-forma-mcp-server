@@ -1,3 +1,4 @@
+import { pathSegment } from '../utils/path-segment.js';
 import { apsRequest } from '../http/client.js';
 import type { AuthProvider } from '../auth/index.js';
 import { stripBPrefix } from '../utils/project-id.js';
@@ -74,7 +75,7 @@ export async function createVersionDiff(
   const pid = stripBPrefix(projectId);
   const resp = await apsRequest<{ diffs: RawDiffRecord[] }>(
     auth,
-    `/construction/index/v2/projects/${pid}/diffs:batch-status`,
+    `/construction/index/v2/projects/${pathSegment(pid)}/diffs:batch-status`,
     {
       baseUrl: APS_BASE,
       method: 'POST',
@@ -98,7 +99,7 @@ export async function getVersionDiff(
   const pid = stripBPrefix(projectId);
   const rec = await apsRequest<RawDiffRecord>(
     auth,
-    `/construction/index/v2/projects/${pid}/diffs/${diffId}`,
+    `/construction/index/v2/projects/${pathSegment(pid)}/diffs/${pathSegment(diffId)}`,
     { baseUrl: APS_BASE },
   );
   return toStatus(rec);

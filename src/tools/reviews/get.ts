@@ -1,10 +1,11 @@
+import { projectIdSchema, resourceIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
 import { getReview } from '../../apis/reviews.js';
 
 const inputSchema = z.object({
-  project_id: z.string().min(1).describe('ACC project ID.'),
-  review_id: z.string().min(1).describe('Review ID from reviews_list.'),
+  project_id: projectIdSchema.describe('ACC project ID.'),
+  review_id: resourceIdSchema.describe('Review ID from reviews_list.'),
 });
 
 export const getReviewTool: ReadToolDef<typeof inputSchema> = {

@@ -1,15 +1,12 @@
+import { projectIdSchema, resourceIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
 import { adminGetProject } from '../../apis/admin.js';
 
 const inputSchema = z.object({
-  hub_id: z
-    .string()
-    .min(1)
+  hub_id: resourceIdSchema
     .describe('Hub (Account) ID. Get from dm_list_hubs.'),
-  project_id: z
-    .string()
-    .min(1)
+  project_id: projectIdSchema
     .describe('Project ID. Get from admin_list_projects or dm_list_projects.'),
 });
 

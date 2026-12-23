@@ -1,3 +1,5 @@
+import { pathSegment } from '../../utils/path-segment.js';
+import { issueIdSchema, projectIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { MutationToolDef } from '../_types.js';
 import { addIssueComment } from '../../apis/issues.js';
@@ -6,13 +8,9 @@ import { stripBPrefix } from '../../utils/project-id.js';
 const APS_BASE = 'https://developer.api.autodesk.com';
 
 const inputSchema = z.object({
-  project_id: z
-    .string()
-    .min(1)
+  project_id: projectIdSchema
     .describe('ACC project ID.'),
-  issue_id: z
-    .string()
-    .min(1)
+  issue_id: issueIdSchema
     .describe('Issue ID from issues_list.'),
   body: z
     .string()
@@ -36,7 +34,7 @@ export const addCommentTool: MutationToolDef<typeof inputSchema> = {
   // eslint-disable-next-line @typescript-eslint/require-await
   buildPreview: async (input, _ctx) => {
     const pid = stripBPrefix(input.project_id);
-    const url = `${APS_BASE}/construction/issues/v1/projects/${pid}/issues/${input.issue_id}/comments`;
+    const url = `${APS_BASE}/construction/issues/v1/projects/${pathSegment(pid)}/issues/${pathSegment(input.issue_id)}/comments`;
     const body = { body: input.body };
 
     return {

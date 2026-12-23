@@ -1,3 +1,4 @@
+import { pathSegment } from '../utils/path-segment.js';
 import { apsRequest, apsRequestDetailed } from '../http/client.js';
 import type { AuthProvider } from '../auth/index.js';
 
@@ -102,7 +103,7 @@ export async function getServiceAccount(
 ): Promise<ServiceAccountDetails> {
   return apsRequest<ServiceAccountDetails>(
     auth,
-    `${SSA_BASE}/${encodeURIComponent(serviceAccountId)}`,
+    `${SSA_BASE}/${pathSegment(serviceAccountId)}`,
   );
 }
 
@@ -117,7 +118,7 @@ export async function setServiceAccountStatus(
 ): Promise<ServiceAccountDetails> {
   return apsRequest<ServiceAccountDetails>(
     auth,
-    `${SSA_BASE}/${encodeURIComponent(serviceAccountId)}`,
+    `${SSA_BASE}/${pathSegment(serviceAccountId)}`,
     { method: 'PATCH', body: { status } },
   );
 }
@@ -127,7 +128,7 @@ export async function deleteServiceAccount(
   auth: AuthProvider,
   serviceAccountId: string,
 ): Promise<void> {
-  await apsRequestDetailed<unknown>(auth, `${SSA_BASE}/${encodeURIComponent(serviceAccountId)}`, {
+  await apsRequestDetailed<unknown>(auth, `${SSA_BASE}/${pathSegment(serviceAccountId)}`, {
     method: 'DELETE',
   });
 }
@@ -145,7 +146,7 @@ export async function createServiceAccountKey(
 ): Promise<CreatedServiceAccountKey> {
   return apsRequest<CreatedServiceAccountKey>(
     auth,
-    `${SSA_BASE}/${encodeURIComponent(serviceAccountId)}/keys`,
+    `${SSA_BASE}/${pathSegment(serviceAccountId)}/keys`,
     { method: 'POST' },
   );
 }
@@ -157,7 +158,7 @@ export async function listServiceAccountKeys(
 ): Promise<ServiceAccountKey[]> {
   const resp = await apsRequest<{ keys: ServiceAccountKey[] }>(
     auth,
-    `${SSA_BASE}/${encodeURIComponent(serviceAccountId)}/keys`,
+    `${SSA_BASE}/${pathSegment(serviceAccountId)}/keys`,
   );
   return resp.keys ?? [];
 }
@@ -171,7 +172,7 @@ export async function setServiceAccountKeyStatus(
 ): Promise<void> {
   await apsRequestDetailed<unknown>(
     auth,
-    `${SSA_BASE}/${encodeURIComponent(serviceAccountId)}/keys/${encodeURIComponent(keyId)}`,
+    `${SSA_BASE}/${pathSegment(serviceAccountId)}/keys/${pathSegment(keyId)}`,
     { method: 'PATCH', body: { status } },
   );
 }
@@ -184,7 +185,7 @@ export async function deleteServiceAccountKey(
 ): Promise<void> {
   await apsRequestDetailed<unknown>(
     auth,
-    `${SSA_BASE}/${encodeURIComponent(serviceAccountId)}/keys/${encodeURIComponent(keyId)}`,
+    `${SSA_BASE}/${pathSegment(serviceAccountId)}/keys/${pathSegment(keyId)}`,
     { method: 'DELETE' },
   );
 }

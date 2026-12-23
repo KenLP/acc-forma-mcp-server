@@ -1,3 +1,4 @@
+import { pathSegment } from '../utils/path-segment.js';
 import { apsRequest } from '../http/client.js';
 import type { AuthProvider } from '../auth/index.js';
 import { stripBPrefix } from '../utils/project-id.js';
@@ -18,7 +19,7 @@ const APS_BASE = 'https://developer.api.autodesk.com';
  * here for consistency with the other project-scoped clients.
  */
 function reviewsRoot(projectId: string): string {
-  return `/construction/reviews/v1/projects/${stripBPrefix(projectId)}`;
+  return `/construction/reviews/v1/projects/${pathSegment(stripBPrefix(projectId))}`;
 }
 
 // ---- Types ----------------------------------------------------------------
@@ -93,7 +94,7 @@ export async function getReview(
   projectId: string,
   reviewId: string,
 ): Promise<Review> {
-  return apsRequest<Review>(auth, `${reviewsRoot(projectId)}/reviews/${reviewId}`, {
+  return apsRequest<Review>(auth, `${reviewsRoot(projectId)}/reviews/${pathSegment(reviewId)}`, {
     baseUrl: APS_BASE,
   });
 }

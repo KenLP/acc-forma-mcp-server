@@ -1,8 +1,16 @@
+import { pathSegment } from '../utils/path-segment.js';
 import { DataManagementClient } from '@aps_sdk/data-management';
 import type { AuthProvider } from '../auth/index.js';
 import { ApsApiError } from '../http/errors.js';
 import { addBPrefix } from '../utils/project-id.js';
 import { logger } from '../logger.js';
+
+// Validate before prefixing. The SDK encodes arguments itself. Encoded paths
+// passed to callSdk are only for diagnostics and are evaluated before dispatch.
+function sdkId(id: string): string {
+  pathSegment(id);
+  return addBPrefix(id);
+}
 
 const MAX_SDK_RETRIES = 3;
 const INITIAL_BACKOFF_MS = 1_000;
@@ -122,9 +130,9 @@ export async function listProjects(
 ): Promise<ApsProject[]> {
   const client = new DataManagementClient({ authenticationProvider: toSdkAuth(auth) });
   const resp = await callSdk(
-    () => client.getHubProjects(addBPrefix(hubId)),
+    () => client.getHubProjects(sdkId(hubId)),
     'GET',
-    `/project/v1/hubs/${addBPrefix(hubId)}/projects`,
+    `/project/v1/hubs/${pathSegment(sdkId(hubId))}/projects`,
     auth,
   );
   return (resp.data ?? []).map((p) => {
@@ -145,9 +153,9 @@ export async function listTopFolders(
 ): Promise<ApsFolder[]> {
   const client = new DataManagementClient({ authenticationProvider: toSdkAuth(auth) });
   const resp = await callSdk(
-    () => client.getProjectTopFolders(addBPrefix(hubId), addBPrefix(projectId)),
+    () => client.getProjectTopFolders(sdkId(hubId), sdkId(projectId)),
     'GET',
-    `/project/v1/hubs/${addBPrefix(hubId)}/projects/${addBPrefix(projectId)}/topFolders`,
+    `/project/v1/hubs/${pathSegment(sdkId(hubId))}/projects/${pathSegment(sdkId(projectId))}/topFolders`,
     auth,
   );
   return (resp.data ?? []).map((f) => ({
@@ -165,9 +173,9 @@ export async function getItem(
 ): Promise<ApsItem> {
   const client = new DataManagementClient({ authenticationProvider: toSdkAuth(auth) });
   const resp = await callSdk(
-    () => client.getItem(addBPrefix(projectId), itemId),
+    () => client.getItem(sdkId(projectId), itemId),
     'GET',
-    `/data/v1/projects/${addBPrefix(projectId)}/items/${itemId}`,
+    `/data/v1/projects/${pathSegment(sdkId(projectId))}/items/${pathSegment(itemId)}`,
     auth,
   );
   const item = resp.data;
@@ -189,9 +197,9 @@ export async function listItemVersions(
 ): Promise<ApsVersion[]> {
   const client = new DataManagementClient({ authenticationProvider: toSdkAuth(auth) });
   const resp = await callSdk(
-    () => client.getItemVersions(addBPrefix(projectId), itemId),
+    () => client.getItemVersions(sdkId(projectId), itemId),
     'GET',
-    `/data/v1/projects/${addBPrefix(projectId)}/items/${itemId}/versions`,
+    `/data/v1/projects/${pathSegment(sdkId(projectId))}/items/${pathSegment(itemId)}/versions`,
     auth,
   );
   return (resp.data ?? []).map((v) => ({
@@ -220,9 +228,9 @@ export async function getProjectContainerIds(
 ): Promise<Record<string, string>> {
   const client = new DataManagementClient({ authenticationProvider: toSdkAuth(auth) });
   const resp = await callSdk(
-    () => client.getProject(addBPrefix(hubId), addBPrefix(projectId)),
+    () => client.getProject(sdkId(hubId), sdkId(projectId)),
     'GET',
-    `/project/v1/hubs/${addBPrefix(hubId)}/projects/${addBPrefix(projectId)}`,
+    `/project/v1/hubs/${pathSegment(sdkId(hubId))}/projects/${pathSegment(sdkId(projectId))}`,
     auth,
   );
   const relationships = (resp.data?.relationships ?? {}) as Record<
@@ -243,9 +251,9 @@ export async function listFolderContents(
 ): Promise<ApsFolder[]> {
   const client = new DataManagementClient({ authenticationProvider: toSdkAuth(auth) });
   const resp = await callSdk(
-    () => client.getFolderContents(addBPrefix(projectId), folderId),
+    () => client.getFolderContents(sdkId(projectId), folderId),
     'GET',
-    `/data/v1/projects/${addBPrefix(projectId)}/folders/${folderId}/contents`,
+    `/data/v1/projects/${pathSegment(sdkId(projectId))}/folders/${pathSegment(folderId)}/contents`,
     auth,
   );
   return (resp.data ?? []).map((item) => ({

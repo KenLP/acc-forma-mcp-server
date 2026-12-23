@@ -1,3 +1,4 @@
+import { pathSegment } from '../utils/path-segment.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { apsRequest, apsRequestDetailed } from '../http/client.js';
 import type { AuthProvider } from '../auth/index.js';
@@ -161,7 +162,7 @@ export async function createHook(
 
   const resp = await apsRequestDetailed<unknown>(
     auth,
-    `${WEBHOOKS_BASE}/systems/${system}/events/${encodeURIComponent(options.event)}/hooks`,
+    `${WEBHOOKS_BASE}/systems/${pathSegment(system)}/events/${pathSegment(options.event)}/hooks`,
     {
       method: 'POST',
       body,
@@ -242,7 +243,7 @@ export async function getHook(
   const { system } = systemForEvent(event);
   return apsRequest<WebhookHook>(
     auth,
-    `${WEBHOOKS_BASE}/systems/${system}/events/${encodeURIComponent(event)}/hooks/${encodeURIComponent(hookId)}`,
+    `${WEBHOOKS_BASE}/systems/${pathSegment(system)}/events/${pathSegment(event)}/hooks/${pathSegment(hookId)}`,
     { ...(region !== undefined ? { region } : {}) },
   );
 }
@@ -257,7 +258,7 @@ export async function deleteHook(
   const { system } = systemForEvent(event);
   await apsRequestDetailed<unknown>(
     auth,
-    `${WEBHOOKS_BASE}/systems/${system}/events/${encodeURIComponent(event)}/hooks/${encodeURIComponent(hookId)}`,
+    `${WEBHOOKS_BASE}/systems/${pathSegment(system)}/events/${pathSegment(event)}/hooks/${pathSegment(hookId)}`,
     { method: 'DELETE', ...(region !== undefined ? { region } : {}) },
   );
 }
