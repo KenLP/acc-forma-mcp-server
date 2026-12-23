@@ -1,3 +1,4 @@
+import { generateEventId } from '../utils/id-generator.js';
 import { z } from 'zod';
 import type { ReadToolDef, MutationToolDef, McpToolResult, ToolContext, ToolScope } from './_types.js';
 import {
@@ -30,14 +31,14 @@ export const MutationBaseFields = {
     .default(true)
     .describe(
       'Preview mode (default: true). When true, returns a preview of the intended API call ' +
-        'and an approval_token without executing. Set to false with a valid approval_token to execute.',
+        'and an approval_token without executing. Only explicit false requests execution. The default preview_required mode also requires a valid approval_token.',
     ),
   approval_token: z
     .string()
     .optional()
     .describe(
       'Approval token from a prior dry_run=true call. Required when dry_run=false and ' +
-        'FORMA_MUTATION_MODE=preview_required (the default). Expires after FORMA_APPROVAL_TOKEN_TTL seconds.',
+        'FORMA_MUTATION_MODE=preview_required (the default). Optional in client_approval_only. Expires after FORMA_APPROVAL_TOKEN_TTL seconds.',
     ),
   idempotency_key: z
     .string()
@@ -174,7 +175,7 @@ export function wrapReadTool<T extends z.ZodTypeAny>(
 // ---- Wrapped mutation tool -------------------------------------------------
 
 type MutationInput<T extends z.ZodTypeAny> = z.infer<T> & {
-  dry_run: boolean;
+  dry_run?: boolean;
   approval_token?: string;
   idempotency_key?: string;
 };
@@ -184,7 +185,7 @@ export function wrapMutationTool<T extends z.ZodTypeAny, TPayload = unknown>(
   ctx: ToolContext,
 ): (input: MutationInput<T>) => Promise<McpToolResult> {
   return async (rawInput: MutationInput<T>) => {
-    const dry_run = Boolean(rawInput.dry_run);
+    const effectiveDryRun = rawInput.dry_run !== false;
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const approval_token: string | undefined =
       typeof rawInput.approval_token === 'string' ? rawInput.approval_token : undefined;
@@ -199,7 +200,7 @@ export function wrapMutationTool<T extends z.ZodTypeAny, TPayload = unknown>(
 
     // In client_approval_only mode, skip the two-step flow
     const requirePreview = ctx.env.FORMA_MUTATION_MODE === 'preview_required';
-    const effectiveDryRun = requirePreview ? dry_run : false;
+    let operationId: string | undefined;
 
     // Track whether tool.execute() completed so AuditPersistenceError can report accurately
     let apsExecutionCompleted = false;
@@ -229,7 +230,8 @@ export function wrapMutationTool<T extends z.ZodTypeAny, TPayload = unknown>(
       enforceScope(tool, input);
 
       // 2. Readonly mode
-      checkNotReadonly(tool.name, ctx.env);
+      // The emergency override blocks even preview. The readonly mode permits previews only.
+      if (!effectiveDryRun || ctx.env.FORMA_READONLY) checkNotReadonly(tool.name, ctx.env);
 
       // 3. Rate governance
       if (projectId) checkRateLimit(tool.name, projectId, ctx.tenantId);
@@ -342,6 +344,19 @@ export function wrapMutationTool<T extends z.ZodTypeAny, TPayload = unknown>(
       // preview_required mode its hash was just verified against the approval token; in
       // every mode it's the one source of truth this request already committed to, so
       // execute() never needs to re-derive state that could have drifted since step 5.
+      operationId = generateEventId();
+      appendAuditEntry(
+        {
+          tool: tool.name,
+          kind: 'mutation',
+          stage: 'executing',
+          operationId,
+          ...(projectId !== undefined ? { projectId } : {}),
+          inputRedacted: input,
+          outputSummary: { intent: true },
+        },
+        ctx.env,
+      );
       const result = await tool.execute(input, effectiveCtx(tool, ctx), preview.executePayload);
       apsExecutionCompleted = true; // set BEFORE audit so error reporting is accurate
 
@@ -350,6 +365,7 @@ export function wrapMutationTool<T extends z.ZodTypeAny, TPayload = unknown>(
           tool: tool.name,
           kind: 'mutation',
           stage: 'executed',
+          operationId,
           ...(projectId !== undefined ? { projectId } : {}),
           inputRedacted: input,
           // Audit keeps a summary, not the full result — PRIVACY.md promises "a short
@@ -376,7 +392,7 @@ export function wrapMutationTool<T extends z.ZodTypeAny, TPayload = unknown>(
       if (heldIdempotencyKey && !apsExecutionCompleted && !(err instanceof ApsIndeterminateError)) {
         releaseIdempotency(heldIdempotencyKey, ctx.tenantId);
       }
-      return handleError(err, tool.name, 'mutation', projectId, input, ctx.env, apsExecutionCompleted);
+      return handleError(err, tool.name, 'mutation', projectId, input, ctx.env, apsExecutionCompleted, operationId);
     }
   };
 }
@@ -391,6 +407,7 @@ function handleError(
   input: unknown,
   env: Env,
   apsExecutionCompleted = false,
+  operationId?: string,
 ): McpToolResult {
   type Stage =
     | 'denied_readonly'
@@ -412,7 +429,10 @@ function handleError(
         '(FORMA_AUDIT_FAIL_CLOSED=true). The change HAS been applied in APS — do NOT retry to avoid ' +
         'duplicates. Investigate FORMA_AUDIT_DIR for disk/permission issues.'
       : 'Audit log write failed before the APS call was made ' +
-        '(FORMA_AUDIT_FAIL_CLOSED=true). The mutation was NOT executed — it is safe to retry.';
+        '(FORMA_AUDIT_FAIL_CLOSED=true). The mutation was NOT executed — it is safe to retry. ' +
+        (operationId && env.FORMA_MUTATION_MODE === 'preview_required'
+          ? 'The token was consumed. Preview again before retrying execution.'
+          : '');
     return { isError: true, content: [{ type: 'text', text }] };
   }
 
@@ -452,6 +472,7 @@ function handleError(
       tool: toolName,
       kind,
       stage,
+      ...(operationId ? { operationId } : {}),
       ...(projectId !== undefined ? { projectId } : {}),
       inputRedacted: input,
       outputSummary: { error: message },

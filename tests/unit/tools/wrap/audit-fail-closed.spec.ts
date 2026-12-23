@@ -115,7 +115,8 @@ describe('wrapMutationTool — AuditPersistenceError messaging (P1)', () => {
       );
       return {
         ...real,
-        appendAuditEntry: vi.fn(() => {
+        appendAuditEntry: vi.fn(({ stage }: { stage: string }) => {
+          if (stage === 'executing') return;
           throw new real.AuditPersistenceError(new Error('disk full'));
         }),
       };

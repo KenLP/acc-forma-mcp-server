@@ -15,7 +15,7 @@ Mutation tools default to `dry_run=true`. The server:
 
 **No separate `meta_confirm_action` tool** — confirmation is embedded in the second tool call itself. The MCP client's built-in approval UI gates each call, so the user always sees the full payload before approving.
 
-Power users can set `FORMA_MUTATION_MODE=client_approval_only` to collapse to a single call and trust the client UI.
+Power users can set `FORMA_MUTATION_MODE=client_approval_only` to execute in one call with explicit `dry_run=false` and client approval. Omitted or true always requests a preview. The readonly mode permits previews only. The emergency FORMA_READONLY switch blocks both.
 
 ## Consequences
 

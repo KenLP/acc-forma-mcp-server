@@ -18,7 +18,7 @@ grouped across 14 levels, totalled, with the unit system checked rather than ass
 
 ![Total floor area by level, answered from the live ACC model](examples/mcp_3.png)
 
-Every write is previewed before it happens. The dry-run returns the exact request that would
+By default, every write requires a preview. The dry-run returns the exact request that would
 be sent and stops there — the issue is not created until you say so:
 
 ![Dry-run preview of creating an issue, awaiting confirmation](examples/mcp_2.png)
@@ -447,7 +447,7 @@ Phase 3 backlog: non-diff Model Properties single-version index (`POST indexes` 
 
 ### 1. Dry-run by default
 
-Every mutation tool defaults to `dry_run=true`. On first call, the server:
+Every mutation tool defaults to `dry_run=true`. Only an explicit `false` requests execution, including in `client_approval_only`. On first call, the server:
 - Validates allow-lists, read-only mode, rate limits, business rules
 - Resolves the exact APS API request (method, URL, body)
 - Returns a **preview** + single-use `approval_token`
@@ -479,7 +479,7 @@ Three limits worth knowing:
 
 - **Only invocations that reach a tool handler are audited.** A call whose input fails the MCP SDK's schema validation, or that names a tool that does not exist, is rejected by the protocol layer before any handler runs — nothing is logged, because nothing was done: no Autodesk API is touched on that path.
 - `FORMA_AUDIT_INCLUDE_READS=false` drops read-tool entries (mutations are always attempted).
-- Audit writes are **fail-open** by default: if the file cannot be written, the error is logged and the call still proceeds. Set `FORMA_AUDIT_FAIL_CLOSED=true` to abort the call instead, so no action goes unrecorded.
+- Audit writes are **fail-open** by default: if the file cannot be written, the error is logged and the call still proceeds. Set `FORMA_AUDIT_FAIL_CLOSED=true` to block execution if the `executing` intent cannot be logged. A failed result log cannot undo a completed write. Check APS before retrying an unmatched intent.
 - **What verification proves, and what it does not.** A valid result means the retained entries have not been modified or reordered and the hash links between them are unbroken. It does not detect entries truncated off the end of the file, or the whole file being swapped for a fresh chain starting at genesis — catching either needs an anchor kept outside the log, which this server does not yet publish.
 
 Verify integrity at any time:
@@ -534,15 +534,15 @@ FORMA_READONLY=true
 FORMA_MUTATION_MODE=readonly
 ```
 
-Blocks all mutation tools instantly, without touching APS.
+`FORMA_READONLY=true` blocks mutation tools before preview. The `readonly` mutation mode permits previews, which may read APS for validation, and blocks execution.
 
 ### 5. Mutation modes
 
 | `FORMA_MUTATION_MODE` | Behavior |
 |---|---|
 | `preview_required` (default) | Must dry_run=true first; re-call with approval_token |
-| `client_approval_only` | Single call; trust MCP client's built-in approval UI |
-| `readonly` | All mutations blocked |
+| `client_approval_only` | Only explicit `dry_run=false` executes in one call with client approval. True or omitted returns a preview |
+| `readonly` | Preview only, execution blocked |
 
 ---
 
