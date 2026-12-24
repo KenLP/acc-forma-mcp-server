@@ -25,6 +25,12 @@ const tool: MutationToolDef<typeof schema> = {
   title: 'Mode test',
   description: 'Offline',
   kind: 'mutation',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: false,
+  },
   scopes: [],
   scope: { kind: 'no-resource' },
   inputSchema: schema,

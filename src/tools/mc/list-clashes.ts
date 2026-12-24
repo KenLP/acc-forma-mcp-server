@@ -50,6 +50,12 @@ export const mcListClashesTool: ReadToolDef<typeof inputSchema> = {
     'overlap depth); results are sorted worst-first. Requires SSA or 3LO auth; ' +
     'SSA needs Model Coordination product access on the project.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

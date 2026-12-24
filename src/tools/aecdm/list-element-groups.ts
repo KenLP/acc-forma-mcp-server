@@ -18,6 +18,12 @@ export const aecdmListElementGroupsTool: ReadToolDef<typeof inputSchema> = {
     'Returns element group IDs (for use with aecdm_query_elements) and file version URNs. ' +
     'Element group IDs are required for all element-level queries.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   // NOTE: the project_id input holds an AECDM project id, NOT a DM `b.<guid>` — the two

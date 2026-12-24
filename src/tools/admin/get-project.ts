@@ -18,6 +18,12 @@ export const adminGetProjectTool: ReadToolDef<typeof inputSchema> = {
     'including status, type, job number, address, and dates. ' +
     'Requires Account Admin role on the hub.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   preferredAuth: '2lo',
   // Account Admin API: not bounded by the robot's project membership — kept out of the
   // self-host bundle (see `accountLevel` in _types.ts).

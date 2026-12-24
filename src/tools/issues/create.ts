@@ -265,6 +265,12 @@ export const createIssueTool: MutationToolDef<typeof inputSchema> = {
     'Requires a valid issue_subtype_id from the project\'s configured issue types — ' +
     'the server validates that the subtype exists and is active before creating the issue.',
   kind: 'mutation',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   scopes: ['data:read', 'data:write'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

@@ -39,6 +39,12 @@ export const listIssueAttachmentsTool: ReadToolDef<typeof inputSchema> = {
     '  • `createdBy` / `createdAt` — authorship\n\n' +
     'Auth: SSA or 3LO required (2LO not supported for Issues API).',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

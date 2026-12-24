@@ -21,6 +21,12 @@ export const listFolderContentsTool: ReadToolDef<typeof inputSchema> = {
     'recursive tree; full item metadata comes from dm_get_item and version history from ' +
     'dm_list_versions.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   preferredAuth: '2lo',
   scope: { kind: 'dm' },
   scopes: ['data:read'],

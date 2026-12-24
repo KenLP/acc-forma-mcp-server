@@ -17,6 +17,12 @@ export const listIssueTypesTool: ReadToolDef<typeof inputSchema> = {
     'isActive flag; only active subtypes can be used in issues_create. Inactive ' +
     'subtypes are tagged [INACTIVE] in the text rendering.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

@@ -53,6 +53,12 @@ function makeTool(
     title: 'Test Mutation',
     description: 'Test mutation tool for the wrapMutationTool pipeline',
     kind: 'mutation',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     scopes: ['data:write'],
     scope: { kind: 'dm' },
     ...(opts?.requiredAuthModes ? { requiredAuthModes: opts.requiredAuthModes } : {}),

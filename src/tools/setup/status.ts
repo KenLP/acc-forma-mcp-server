@@ -81,6 +81,12 @@ export const setupStatusTool: ReadToolDef<typeof inputSchema> = {
     'whether a robot account has already been created in the data folder. Available only ' +
     'while the server is in setup mode; the robot itself is created by setup_create_robot.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: [...SSA_ADMIN_SCOPES],
   // Talks to the APS service-account API of the user's own app — no ACC hub or project.
   scope: { kind: 'no-resource' },

@@ -71,6 +71,12 @@ export const webhooksCreateTool: MutationToolDef<typeof inputSchema> = {
     'scope is rejected by Autodesk with 409. Requires 2-legged auth — a self-host ' +
     'deployment feature, not available on the hosted multi-tenant service.',
   kind: 'mutation',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   scopes: ['data:read', 'data:write'],
   preferredAuth: '2lo',
   requiredAuthModes: ['2lo'],

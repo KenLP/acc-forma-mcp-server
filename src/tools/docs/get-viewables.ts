@@ -27,6 +27,12 @@ export const docsGetViewablesTool: ReadToolDef<typeof inputSchema> = {
     'viewables has not been processed by ACC Docs / Model Derivative and is not ' +
     'markup-capable.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   preferredAuth: '2lo',
   // The lookup goes to the Model Derivative manifest, which is addressed by URN alone and

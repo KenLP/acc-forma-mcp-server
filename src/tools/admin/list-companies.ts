@@ -18,6 +18,12 @@ export const adminListCompaniesTool: ReadToolDef<typeof inputSchema> = {
     'Returns company IDs, names, trade types, and locations. ' +
     'Requires Account Admin role.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   preferredAuth: '2lo',
   // Account Admin API: not bounded by the robot's project membership — kept out of the
   // self-host bundle (see `accountLevel` in _types.ts).

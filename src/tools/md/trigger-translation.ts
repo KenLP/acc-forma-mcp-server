@@ -29,6 +29,12 @@ export const mdTriggerTranslationTool: MutationToolDef<typeof inputSchema> = {
     '30 seconds to 5 minutes depending on model size. Does not modify BIM data — ' +
     'it only generates derivative files for viewing and extraction.',
   kind: 'mutation',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   scopes: ['data:read', 'data:write'],
   preferredAuth: '2lo',
   // Takes a URN, not a project id: /modelderivative/v2/designdata/job is not

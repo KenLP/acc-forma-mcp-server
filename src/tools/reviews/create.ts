@@ -59,6 +59,12 @@ export const createReviewTool: MutationToolDef<typeof inputSchema> = {
     'existing approval workflow. Workflow IDs come from reviews_list_workflows and version ' +
     'URNs from dm_list_versions. Approvers are defined by the workflow, not by this call.',
   kind: 'mutation',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   scopes: ['data:read', 'data:write'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

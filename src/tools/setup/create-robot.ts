@@ -97,6 +97,12 @@ export const setupCreateRobotTool: MutationToolDef<typeof inputSchema, RobotPayl
     "the robot's email, which an ACC admin invites to projects. Refused when the data folder " +
     'already holds a robot. Available only while the server is in setup mode.',
   kind: 'mutation',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   scopes: [...SSA_ADMIN_SCOPES],
   scope: { kind: 'no-resource' },
   inputSchema,

@@ -34,6 +34,12 @@ export const listIssueCommentsTool: ReadToolDef<typeof inputSchema> = {
     'comment carries its ID, body text, author, and timestamps. Read-only — new comments ' +
     'are posted by issues_add_comment. The Issues API accepts SSA or 3LO auth only.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

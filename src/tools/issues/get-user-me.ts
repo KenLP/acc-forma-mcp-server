@@ -21,6 +21,12 @@ export const getIssueUserMeTool: ReadToolDef<typeof inputSchema> = {
     'authenticated service account itself, not on other members. The Issues API accepts ' +
     'SSA or 3LO auth only.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

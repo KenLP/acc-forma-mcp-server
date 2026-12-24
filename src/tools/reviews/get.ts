@@ -15,6 +15,12 @@ export const getReviewTool: ReadToolDef<typeof inputSchema> = {
     'Returns full details of a single ACC review: reviewers, description, status, and ' +
     'timestamps. Read-only. Review IDs come from reviews_list.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

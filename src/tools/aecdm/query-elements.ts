@@ -32,6 +32,12 @@ export const aecdmQueryElementsTool: ReadToolDef<typeof inputSchema> = {
     'cannot be grouped by storey from this data. Example categories: Walls, Windows, ' +
     'Floors, Doors, Furniture, Ceilings, Electrical Equipment.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'unmappable', resource: 'AECDM element group id' },

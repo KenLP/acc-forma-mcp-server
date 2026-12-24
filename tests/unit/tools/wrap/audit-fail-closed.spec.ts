@@ -46,6 +46,12 @@ function makeMinimalTool(
     title: 'Test',
     description: 'Test',
     kind: 'mutation',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     scopes: ['data:write'],
     scope: { kind: 'dm' },
     inputSchema: schema,

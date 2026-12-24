@@ -100,6 +100,12 @@ export const mdGetPropertiesTool: ReadToolDef<typeof inputSchema> = {
     'queries. Category filtering falls back to substring name-matching when SVF2 omits ' +
     'category fields (common for MEP).',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   preferredAuth: '2lo',
   scope: { kind: 'unmappable', resource: 'Model Derivative URN' },

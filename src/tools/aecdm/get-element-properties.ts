@@ -36,6 +36,12 @@ export const getElementPropertiesTool: ReadToolDef<typeof inputSchema> = {
     'used to originally find the element, since the AECDM API requires a category ' +
     'filter on every element query.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'unmappable', resource: 'AECDM element group id' },

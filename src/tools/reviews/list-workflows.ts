@@ -16,6 +16,12 @@ export const listReviewWorkflowsTool: ReadToolDef<typeof inputSchema> = {
     'through and who approves each one. The IDs returned here are the workflow_id that ' +
     'reviews_create requires.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

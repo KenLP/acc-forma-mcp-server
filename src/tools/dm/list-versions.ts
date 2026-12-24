@@ -18,6 +18,12 @@ export const listVersionsTool: ReadToolDef<typeof inputSchema> = {
     'Returns version number, file type, size, and timestamps. ' +
     'Useful for tracking document history and identifying which version is current.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   preferredAuth: '2lo',
   scope: { kind: 'dm' },
   scopes: ['data:read'],

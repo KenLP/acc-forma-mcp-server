@@ -24,6 +24,12 @@ export const addCommentTool: MutationToolDef<typeof inputSchema> = {
   title: 'Add Comment to Issue',
   description: 'Adds a comment to an existing ACC issue.',
   kind: 'mutation',
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   scopes: ['data:read', 'data:write'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

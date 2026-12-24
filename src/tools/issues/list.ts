@@ -26,6 +26,12 @@ export const listIssuesTool: ReadToolDef<typeof inputSchema> = {
     'each. Supports filtering by status and by assignee; there is no filter by issue type. ' +
     'This is a summary view — full detail for one issue comes from issues_get.',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },

@@ -22,6 +22,12 @@ export const listIssueAttrsTool: ReadToolDef<typeof inputSchema> = {
     'data type and allowed values for each field. Auth: SSA or 3LO required (2LO ' +
     'not supported for Issues API).',
   kind: 'read',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scopes: ['data:read'],
   requiredAuthModes: ['ssa', '3lo'],
   scope: { kind: 'dm' },
