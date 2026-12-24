@@ -359,7 +359,7 @@ All tools are grouped by domain. Read tools take no approval; write/mutation too
 | `issues_list_root_causes` | List configured root cause categories for a project. |
 | `issues_get_user_me` | Get the current identity's permission flags for the Issues module (canCreate, canUpdate, canCreateComments). |
 | `issues_list_attrs` | List custom attribute definitions for a project — use to get UUIDs needed by `customAttributes` in create/update. |
-| `issues_list_attachments` | List files and links attached to an issue, paginated. |
+| `issues_list_attachments` | List files attached to an issue, paginated. |
 
 > **Status values (confirmed from live ACC API):** `draft` \| `open` \| `pending` \| `in_review` \| `closed` \| `void`. Valid transitions depend on the project workflow — check `permittedStatuses` from `issues_get` before updating.
 

@@ -218,12 +218,17 @@ export async function listRootCauses(
   projectId: string,
 ): Promise<RootCause[]> {
   const pid = stripBPrefix(projectId);
-  const data = await apsRequest<{ results: RootCause[] }>(
+  // `/root-cause-categories` is 404. The nested `rootCauses[]` needs `include=rootcauses`.
+  const data = await apsRequest<{ results?: RootCause[] }>(
     auth,
-    `/construction/issues/v1/projects/${pathSegment(pid)}/root-cause-categories`,
-    { baseUrl: APS_BASE },
+    `/construction/issues/v1/projects/${pathSegment(pid)}/issue-root-cause-categories`,
+    { baseUrl: APS_BASE, params: { include: 'rootcauses' } },
   );
-  return data.results ?? [];
+  return (data.results ?? []).map((c) => ({
+    id: c.id,
+    title: c.title,
+    rootCauses: (c.rootCauses ?? []).map((r) => ({ id: r.id, title: r.title })),
+  }));
 }
 
 export interface UpdateIssuePayload {
@@ -397,13 +402,43 @@ export async function listIssueAttrs(
 export interface IssueAttachment {
   id: string;
   name?: string;
+  /** Data Management version URN, or the lineage URN when no version is given. */
   urn?: string;
-  /** 'dm' = Data Management file, 'url' = external URL */
+  /** As reported by the API, e.g. 'issue-attachment'. */
   attachmentType?: string;
   createdBy?: string;
   createdAt?: string;
 }
 
+interface RawIssueAttachment {
+  attachmentId: string;
+  displayName?: string | null;
+  fileName?: string | null;
+  versionUrn?: string | null;
+  lineageUrn?: string | null;
+  attachmentType?: string | null;
+  createdBy?: string | null;
+  createdOn?: string | null;
+  isDeleted?: boolean;
+}
+
+function toIssueAttachment(raw: RawIssueAttachment): IssueAttachment {
+  const name = raw.displayName ?? raw.fileName;
+  const urn = raw.versionUrn ?? raw.lineageUrn;
+  return {
+    id: raw.attachmentId,
+    ...(name ? { name } : {}),
+    ...(urn ? { urn } : {}),
+    ...(raw.attachmentType ? { attachmentType: raw.attachmentType } : {}),
+    ...(raw.createdBy ? { createdBy: raw.createdBy } : {}),
+    ...(raw.createdOn ? { createdAt: raw.createdOn } : {}),
+  };
+}
+
+/**
+ * The endpoint returns every attachment in one response and rejects `limit` and `offset`
+ * with a 400, so the page is cut here. Deleted attachments are left out.
+ */
 export async function listIssueAttachments(
   auth: AuthProvider,
   projectId: string,
@@ -411,9 +446,16 @@ export async function listIssueAttachments(
   params?: { limit?: number; offset?: number },
 ): Promise<{ results: IssueAttachment[]; pagination: { totalResults: number; limit: number; offset: number } }> {
   const pid = stripBPrefix(projectId);
-  return apsRequest(
+  const data = await apsRequest<{ attachments?: RawIssueAttachment[] }>(
     auth,
-    `/construction/issues/v1/projects/${pathSegment(pid)}/issues/${pathSegment(issueId)}/attachments`,
-    { baseUrl: APS_BASE, params: params as Record<string, string | number | undefined> },
+    `/construction/issues/v1/projects/${pathSegment(pid)}/attachments/${pathSegment(issueId)}/items`,
+    { baseUrl: APS_BASE },
   );
+  const all = (data.attachments ?? []).filter((a) => a.isDeleted !== true).map(toIssueAttachment);
+  const limit = params?.limit ?? 50;
+  const offset = params?.offset ?? 0;
+  return {
+    results: all.slice(offset, offset + limit),
+    pagination: { totalResults: all.length, limit, offset },
+  };
 }

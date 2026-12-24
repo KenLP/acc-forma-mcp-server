@@ -138,10 +138,77 @@ function splitNdjsonLines(carry: string, chunkText: string): { lines: string[]; 
   return { lines: parts, carry: nextCarry };
 }
 
+/** Byte ceiling for a scan that keeps no rows (see `scanNdjsonStream`). Memory does not grow
+ *  with the bytes read there, so this only stops a response that never ends; the fetch timeout
+ *  is what bounds a slow one. A re-exported 25 000-element model produced a 47MB diff file. */
+const MAX_NDJSON_SCAN_BYTES = 512 * 1024 * 1024;
+
 interface NdjsonReadResult {
   rows: Record<string, unknown>[];
   /** True if reading stopped early because `maxLines` was reached (stream may have more). */
   truncated: boolean;
+}
+
+/**
+ * Stream NDJSON through a callback, one parsed row at a time, keeping nothing: decode → split
+ * into lines → parse → `onRow`. Memory stays flat whatever the response size, so a caller can
+ * walk a file far larger than it could hold. `onRow` returning `false` stops the read and
+ * cancels the stream. `maxBytes` is enforced on the raw bytes as they arrive. Exported for
+ * unit testing with a synthetic ReadableStream.
+ */
+export async function scanNdjsonStream(
+  body: ReadableStream<Uint8Array>,
+  options: { maxBytes: number; onRow: (row: Record<string, unknown>) => boolean | void },
+): Promise<{ rowsRead: number; stopped: boolean }> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let carry = '';
+  let bytesRead = 0;
+  let rowsRead = 0;
+  let stopped = false;
+
+  try {
+    while (!stopped) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytesRead += value.byteLength;
+      if (bytesRead > options.maxBytes) {
+        throw new Error(
+          `Model Properties download exceeded the ${options.maxBytes}-byte cap (aborted after ${bytesRead} bytes) — refusing to keep buffering.`,
+        );
+      }
+      const { lines, carry: nextCarry } = splitNdjsonLines(carry, decoder.decode(value, { stream: true }));
+      carry = nextCarry;
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t) continue;
+        rowsRead++;
+        if (options.onRow(JSON.parse(t) as Record<string, unknown>) === false) {
+          stopped = true;
+          break;
+        }
+      }
+    }
+    if (!stopped) {
+      // The stream is finished, so the last row cannot "stop" anything.
+      const t = carry.trim();
+      if (t) {
+        rowsRead++;
+        options.onRow(JSON.parse(t) as Record<string, unknown>);
+      }
+    }
+  } catch (err) {
+    await reader.cancel().catch(() => {});
+    throw err;
+  }
+
+  if (stopped) {
+    // The caller has what it needs — release the connection instead of draining the rest.
+    await reader.cancel().catch(() => {});
+  } else {
+    reader.releaseLock();
+  }
+  return { rowsRead, stopped };
 }
 
 /**
@@ -155,58 +222,19 @@ export async function readNdjsonStream(
   body: ReadableStream<Uint8Array>,
   options: { maxLines?: number; maxBytes: number },
 ): Promise<NdjsonReadResult> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
   const rows: Record<string, unknown>[] = [];
-  let carry = '';
-  let bytesRead = 0;
-  let truncated = false;
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytesRead += value.byteLength;
-      if (bytesRead > options.maxBytes) {
-        throw new Error(
-          `Model Properties download exceeded the ${options.maxBytes}-byte cap (aborted after ${bytesRead} bytes) — refusing to keep buffering.`,
-        );
-      }
-      const { lines, carry: nextCarry } = splitNdjsonLines(carry, decoder.decode(value, { stream: true }));
-      carry = nextCarry;
-      for (const line of lines) {
-        const t = line.trim();
-        if (t) rows.push(JSON.parse(t) as Record<string, unknown>);
-        if (options.maxLines !== undefined && rows.length >= options.maxLines) {
-          truncated = true;
-          break;
-        }
-      }
-      if (truncated) break;
-    }
-    if (!truncated) {
-      const t = carry.trim();
-      if (t) rows.push(JSON.parse(t) as Record<string, unknown>);
-    }
-  } catch (err) {
-    await reader.cancel().catch(() => {});
-    throw err;
-  }
-
-  if (truncated) {
-    // We have all the rows we need — release the connection instead of draining the rest.
-    await reader.cancel().catch(() => {});
-  } else {
-    reader.releaseLock();
-  }
-  return { rows, truncated };
+  const { stopped } = await scanNdjsonStream(body, {
+    maxBytes: options.maxBytes,
+    onRow: (row) => {
+      rows.push(row);
+      return !(options.maxLines !== undefined && rows.length >= options.maxLines);
+    },
+  });
+  return { rows, truncated: stopped };
 }
 
-async function fetchNdjson(
-  auth: AuthProvider,
-  url: string,
-  options: { maxLines?: number } = {},
-): Promise<Record<string, unknown>[]> {
+/** Open an NDJSON download: bearer to the declared APS host only, with the fetch timeout. */
+async function openNdjson(auth: AuthProvider, url: string): Promise<Response> {
   // Bearer goes only to the declared APS host — never to an arbitrary URL from a response.
   assertAllowedUrl(url, { exactHosts: ['developer.api.autodesk.com'] });
   const token = await auth.getAccessToken();
@@ -226,6 +254,15 @@ async function fetchNdjson(
     const body = await r.text().catch(() => '');
     throw new Error(`Model Properties download failed ${r.status}: ${body.slice(0, 200)}`);
   }
+  return r;
+}
+
+async function fetchNdjson(
+  auth: AuthProvider,
+  url: string,
+  options: { maxLines?: number } = {},
+): Promise<Record<string, unknown>[]> {
+  const r = await openNdjson(auth, url);
   const contentLength = r.headers.get('content-length');
   if (contentLength && Number(contentLength) > MAX_NDJSON_RESPONSE_BYTES) {
     throw new Error(
@@ -354,46 +391,186 @@ export async function downloadDiffProperties(
   // the response and then trim, which is what let peak memory scale with the full model.
   const rows = await fetchNdjson(auth, propertiesUrl, { maxLines: maxElements });
 
-  // The name/category keys are internal fields, stable across models.
-  const nameKey = findKey(fields, (f) => f.category === '__name__');
-  const catKey = findKey(fields, (f) => f.category === '__category__');
+  const keys = diffRowKeys(fields);
+  return rows.map((row) => resolveDiffRow(row, fields, keys));
+}
 
-  const out: DiffElement[] = [];
-  for (const row of rows) {
-    const rawType = row['type'] as string | undefined;
-    const kind = (rawType ? KIND_MAP[rawType] : undefined) ?? 'CHANGED';
+interface DiffRowKeys {
+  nameKey: string | undefined;
+  catKey: string | undefined;
+}
 
-    // OBJECT_REMOVED rows carry props:null — the element's data lives under `prev`.
-    const prev = row['prev'] as Record<string, unknown> | undefined;
-    const curProps = (row['props'] as Record<string, unknown> | null) ?? {};
-    const prevProps = (prev?.['props'] as Record<string, unknown> | null) ?? {};
-    const props = Object.keys(curProps).length > 0 ? curProps : prevProps;
+/** The name/category keys are internal fields, stable across models. */
+function diffRowKeys(fields: Map<string, DiffField>): DiffRowKeys {
+  return {
+    nameKey: findKey(fields, (f) => f.category === '__name__'),
+    catKey: findKey(fields, (f) => f.category === '__category__'),
+  };
+}
 
-    const el: DiffElement = { kind };
-    const ct = row['changeType'];
-    if (typeof ct === 'string') el.changeType = ct;
-    const eid = row['externalId'];
-    if (typeof eid === 'string') el.externalId = eid;
-    const lmv = row['lmvId'] ?? prev?.['lmvId'];
-    if (typeof lmv === 'number') el.lmvId = lmv;
-    const s2 = row['svf2Id'];
-    if (typeof s2 === 'number') el.svf2Id = s2;
+/** Resolve one raw diff row into a DiffElement. `withChanges: false` skips the per-parameter
+ *  comparison, for rows that are only counted. */
+function resolveDiffRow(
+  row: Record<string, unknown>,
+  fields: Map<string, DiffField>,
+  { nameKey, catKey }: DiffRowKeys,
+  withChanges = true,
+): DiffElement {
+  const rawType = row['type'] as string | undefined;
+  const kind = (rawType ? KIND_MAP[rawType] : undefined) ?? 'CHANGED';
 
-    if (nameKey && props[nameKey] != null) el.name = asStr(props[nameKey]);
-    if (catKey && props[catKey] != null) {
-      // The internal __category__ value is prefixed, e.g. "Revit Walls" → "Walls".
-      el.category = asStr(props[catKey]).replace(/^Revit\s+/i, '');
-    }
+  // OBJECT_REMOVED rows carry props:null — the element's data lives under `prev`.
+  const prev = row['prev'] as Record<string, unknown> | undefined;
+  const curProps = (row['props'] as Record<string, unknown> | null) ?? {};
+  const prevProps = (prev?.['props'] as Record<string, unknown> | null) ?? {};
+  const props = Object.keys(curProps).length > 0 ? curProps : prevProps;
 
-    // For CHANGED rows, surface which parameters actually changed (old → new).
-    if (kind === 'CHANGED' && Object.keys(prevProps).length > 0) {
-      const changes = computeChanges(curProps, prevProps, fields);
-      if (changes.length > 0) el.changes = changes;
-    }
+  const el: DiffElement = { kind };
+  const ct = row['changeType'];
+  if (typeof ct === 'string') el.changeType = ct;
+  // OBJECT_REMOVED rows may carry the id only under `prev`, like their props.
+  const eid = row['externalId'] ?? prev?.['externalId'];
+  if (typeof eid === 'string') el.externalId = eid;
+  const lmv = row['lmvId'] ?? prev?.['lmvId'];
+  if (typeof lmv === 'number') el.lmvId = lmv;
+  const s2 = row['svf2Id'];
+  if (typeof s2 === 'number') el.svf2Id = s2;
 
-    out.push(el);
+  if (nameKey && props[nameKey] != null) el.name = asStr(props[nameKey]);
+  if (catKey && props[catKey] != null) {
+    // The internal __category__ value is prefixed, e.g. "Revit Walls" → "Walls".
+    el.category = asStr(props[catKey]).replace(/^Revit\s+/i, '');
   }
-  return out;
+
+  // For CHANGED rows, surface which parameters actually changed (old → new).
+  if (withChanges && kind === 'CHANGED' && Object.keys(prevProps).length > 0) {
+    const changes = computeChanges(curProps, prevProps, fields);
+    if (changes.length > 0) el.changes = changes;
+  }
+  return el;
+}
+
+// ── Whole-file scan ─────────────────────────────────────────────────────────────
+//
+// `downloadDiffProperties` stops at `maxElements` rows. On a re-exported model nearly every
+// element is a CHANGED row and the file lists those first: in a live 25 417-row diff the 45
+// removed and 53 added rows were the LAST 98 lines, so a 5 000-row read saw none of them and
+// its category counts described a fifth of the file. The scan below walks every row, counts
+// all of them, and keeps only a bounded list of the ones worth reading in detail.
+
+/** A row a reviewer has to look at: it appeared, disappeared, moved, or changed shape. */
+function isStructuralChange(el: DiffElement): boolean {
+  return el.kind !== 'CHANGED' || el.changeType === 'Transform' || el.changeType === 'Geometry';
+}
+
+export interface DiffScanOptions {
+  /** Cap on the elements kept in detail. Defaults to 2000. */
+  maxElements?: number;
+  /** Case-insensitive substring on the element category; applied to every row before counting. */
+  categoryFilter?: string;
+}
+
+export interface DiffScanResult {
+  /**
+   * At most `maxElements` elements: added, removed, moved and geometry-changed ones first,
+   * then property-only changes, each group in file order.
+   */
+  elements: DiffElement[];
+  /** Counts over every matching row that was read, not just `elements`. */
+  rollup: DiffRollup;
+  /** Rows read from the file. */
+  rowsRead: number;
+  /** Rows that passed `categoryFilter` (equals `rowsRead` without one). */
+  matched: number;
+  /** Added / removed / moved / geometry-changed rows that did not fit in `elements`. */
+  structuralOmitted: number;
+  /** False when the read stopped before the end of the file. */
+  complete: boolean;
+  /** Why the read stopped early, when `complete` is false. */
+  incompleteReason?: string;
+}
+
+/**
+ * Accumulates diff rows one at a time. Pure — the unit tests feed it rows directly. Memory is
+ * bounded by `maxElements` (two lists of at most that length), not by the number of rows.
+ */
+export function createDiffScanner(
+  fields: Map<string, DiffField>,
+  options: DiffScanOptions = {},
+): { add: (row: Record<string, unknown>) => void; result: (complete: boolean, reason?: string) => DiffScanResult } {
+  const maxElements = options.maxElements ?? 2000;
+  const filter = options.categoryFilter?.toLowerCase();
+  const keys = diffRowKeys(fields);
+  const acc = newRollupAccumulator();
+  const structural: DiffElement[] = [];
+  const propertyOnly: DiffElement[] = [];
+  let rowsRead = 0;
+  let matched = 0;
+  let structuralOmitted = 0;
+
+  return {
+    add(row) {
+      rowsRead++;
+      // Resolve without the parameter comparison first: most rows are only counted.
+      const light = resolveDiffRow(row, fields, keys, false);
+      if (filter && !(light.category ?? '').toLowerCase().includes(filter)) return;
+      matched++;
+      addToRollup(acc, light);
+      if (isStructuralChange(light)) {
+        if (structural.length < maxElements) structural.push(resolveDiffRow(row, fields, keys));
+        else structuralOmitted++;
+      } else if (propertyOnly.length < maxElements) {
+        propertyOnly.push(resolveDiffRow(row, fields, keys));
+      }
+    },
+    result(complete, reason) {
+      const elements = structural.concat(propertyOnly.slice(0, maxElements - structural.length));
+      return {
+        elements,
+        rollup: finishRollup(acc),
+        rowsRead,
+        matched,
+        structuralOmitted,
+        complete,
+        ...(reason !== undefined ? { incompleteReason: reason } : {}),
+      };
+    },
+  };
+}
+
+/**
+ * Walk the whole per-element diff file: every row is counted into the rollup, and a bounded
+ * list of elements is kept in detail (see `DiffScanResult.elements`). A read that stops early
+ * (timeout, byte ceiling) after some rows returns what it has with `complete: false` rather
+ * than throwing, so the caller can say the counts are partial.
+ */
+export async function scanDiffProperties(
+  auth: AuthProvider,
+  propertiesUrl: string,
+  fields: Map<string, DiffField>,
+  options: DiffScanOptions = {},
+): Promise<DiffScanResult> {
+  const scanner = createDiffScanner(fields, options);
+  const r = await openNdjson(auth, propertiesUrl);
+  if (!r.body) return scanner.result(true);
+  let rows = 0;
+  try {
+    await scanNdjsonStream(r.body, {
+      maxBytes: MAX_NDJSON_SCAN_BYTES,
+      onRow: (row) => {
+        rows++;
+        scanner.add(row);
+      },
+    });
+  } catch (err) {
+    if (rows === 0) throw err;
+    const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    return scanner.result(
+      false,
+      timedOut ? `download timed out after ${NDJSON_FETCH_TIMEOUT_MS / 1000}s` : err instanceof Error ? err.message : String(err),
+    );
+  }
+  return scanner.result(true);
 }
 
 export interface DiffCategoryRollup {
@@ -412,26 +589,38 @@ export interface DiffRollup {
 
 /** Roll up resolved diff elements by category and by change type — the routing signal for alerts. */
 export function rollupDiff(elements: DiffElement[]): DiffRollup {
-  const cats = new Map<string, DiffCategoryRollup>();
-  const byChangeType: Record<string, number> = {};
+  const acc = newRollupAccumulator();
+  for (const el of elements) addToRollup(acc, el);
+  return finishRollup(acc);
+}
 
-  for (const el of elements) {
-    const cat = el.category ?? '(uncategorized)';
-    let c = cats.get(cat);
-    if (!c) {
-      c = { category: cat, added: 0, removed: 0, changed: 0, total: 0 };
-      cats.set(cat, c);
-    }
-    if (el.kind === 'ADDED') c.added++;
-    else if (el.kind === 'REMOVED') c.removed++;
-    else c.changed++;
-    c.total++;
+interface RollupAccumulator {
+  cats: Map<string, DiffCategoryRollup>;
+  byChangeType: Record<string, number>;
+}
 
-    if (el.kind === 'CHANGED' && el.changeType) {
-      byChangeType[el.changeType] = (byChangeType[el.changeType] ?? 0) + 1;
-    }
+function newRollupAccumulator(): RollupAccumulator {
+  return { cats: new Map(), byChangeType: {} };
+}
+
+function addToRollup(acc: RollupAccumulator, el: DiffElement): void {
+  const cat = el.category ?? '(uncategorized)';
+  let c = acc.cats.get(cat);
+  if (!c) {
+    c = { category: cat, added: 0, removed: 0, changed: 0, total: 0 };
+    acc.cats.set(cat, c);
   }
+  if (el.kind === 'ADDED') c.added++;
+  else if (el.kind === 'REMOVED') c.removed++;
+  else c.changed++;
+  c.total++;
 
-  const byCategory = Array.from(cats.values()).sort((a, b) => b.total - a.total);
-  return { byCategory, byChangeType };
+  if (el.kind === 'CHANGED' && el.changeType) {
+    acc.byChangeType[el.changeType] = (acc.byChangeType[el.changeType] ?? 0) + 1;
+  }
+}
+
+function finishRollup(acc: RollupAccumulator): DiffRollup {
+  const byCategory = Array.from(acc.cats.values()).sort((a, b) => b.total - a.total);
+  return { byCategory, byChangeType: acc.byChangeType };
 }

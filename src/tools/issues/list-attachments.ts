@@ -30,12 +30,12 @@ export const listIssueAttachmentsTool: ReadToolDef<typeof inputSchema> = {
   name: 'issues_list_attachments',
   title: 'List Issue Attachments',
   description:
-    'Returns the attachments (files, photos, links) associated with an ACC issue.\n\n' +
+    'Returns the attachments (files and photos) associated with an ACC issue.\n\n' +
     'Each attachment entry includes:\n' +
     '  • `id` — attachment ID\n' +
     '  • `name` — display name of the file or link\n' +
-    '  • `urn` — Data Management URN of the linked file (for DM-type attachments)\n' +
-    '  • `attachmentType` — "dm" for DM files, "url" for external links\n' +
+    '  • `urn` — Data Management URN of the attached file\n' +
+    '  • `attachmentType` — attachment kind as reported by the API\n' +
     '  • `createdBy` / `createdAt` — authorship\n\n' +
     'Auth: SSA or 3LO required (2LO not supported for Issues API).',
   kind: 'read',

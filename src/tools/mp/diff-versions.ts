@@ -5,8 +5,7 @@ import {
   createVersionDiff,
   getVersionDiff,
   downloadDiffFields,
-  downloadDiffProperties,
-  rollupDiff,
+  scanDiffProperties,
   type DiffElement,
 } from '../../apis/model-properties.js';
 
@@ -51,7 +50,11 @@ const inputSchema = z.object({
     .min(1)
     .max(5000)
     .default(2000)
-    .describe('Cap on changed elements downloaded/detailed. Rollup counts still reflect all downloaded rows.'),
+    .describe(
+      'Cap on the changed elements listed in detail. Added, removed, moved and geometry-changed ' +
+        'elements are listed before property-only changes. Category counts cover every row of ' +
+        'the diff regardless of this cap.',
+    ),
   include_changes: z
     .boolean()
     .default(false)
@@ -143,14 +146,13 @@ export const mpDiffVersionsTool: ReadToolDef<typeof inputSchema> = {
     }
 
     const fields = await downloadDiffFields(ctx.auth, status.fieldsUrl);
-    let elements = await downloadDiffProperties(ctx.auth, status.propertiesUrl, fields, input.max_elements);
-
-    if (input.category_filter) {
-      const f = input.category_filter.toLowerCase();
-      elements = elements.filter((e) => (e.category ?? '').toLowerCase().includes(f));
-    }
-
-    const rollup = rollupDiff(elements);
+    // The whole file is walked: on a re-exported model the added and removed rows sit after
+    // tens of thousands of property-only rows, so a read capped at max_elements never saw them.
+    const scan = await scanDiffProperties(ctx.auth, status.propertiesUrl, fields, {
+      maxElements: input.max_elements,
+      ...(input.category_filter ? { categoryFilter: input.category_filter } : {}),
+    });
+    const { elements, rollup } = scan;
     const stats = status.stats ?? { added: 0, removed: 0, modified: 0 };
 
     const catLines = rollup.byCategory
@@ -179,12 +181,23 @@ export const mpDiffVersionsTool: ReadToolDef<typeof inputSchema> = {
     };
 
     const filterNote = input.category_filter ? ` (filter: "${input.category_filter}")` : '';
+    const n = (v: number): string => v.toLocaleString('en-US');
+    const coverage = scan.complete
+      ? `counted over all ${n(scan.rowsRead)} rows of the diff`
+      : `PARTIAL: the first ${n(scan.rowsRead)} rows only (${scan.incompleteReason ?? 'read stopped early'}), ` +
+        `so added and removed elements may be missing from these counts`;
+    const listed =
+      `Listed in detail: ${n(elements.length)} of ${n(scan.matched)} matching rows, ` +
+      `added / removed / moved / geometry-changed first` +
+      (scan.structuralOmitted > 0 ? ` (${n(scan.structuralOmitted)} more of those did not fit; raise max_elements)` : '') +
+      '.';
     const text =
       `Version diff — prev ${status.prevVersionUrns[0] ?? '?'} → cur ${status.curVersionUrns[0] ?? '?'}\n` +
       `Whole-model stats: +${stats.added} added, -${stats.removed} removed, ~${stats.modified} modified.\n\n` +
-      `Changed elements by category${filterNote}  (+added / -removed / ~changed):\n` +
+      `Changed elements by category${filterNote}  (+added / -removed / ~changed), ${coverage}:\n` +
       (catLines.length ? catLines.join('\n') : '  (none)') +
       (ctLines ? `\n\nChange types: ${ctLines}` : '') +
+      `\n\n${listed}` +
       `\n\nSamples:${sample('ADDED')}${sample('REMOVED')}${sample('CHANGED')}` +
       `\n\n(diffId ${status.diffId} — cached; re-run is instant. Use category-level counts to route ` +
       `cross-discipline alerts.)`;
@@ -201,6 +214,11 @@ export const mpDiffVersionsTool: ReadToolDef<typeof inputSchema> = {
         byChangeType: rollup.byChangeType,
         elements: input.include_changes ? elements : elements.map(({ changes: _c, ...rest }) => rest),
         elementCount: elements.length,
+        rowsRead: scan.rowsRead,
+        matchedRows: scan.matched,
+        complete: scan.complete,
+        ...(scan.incompleteReason !== undefined ? { incompleteReason: scan.incompleteReason } : {}),
+        structuralOmitted: scan.structuralOmitted,
         categoryFilter: input.category_filter ?? null,
       },
     };

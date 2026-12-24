@@ -8,7 +8,8 @@ const inputSchema = z.object({
   hub_id: resourceIdSchema
     .describe('Hub (Account) ID. Get from dm_list_hubs. Accepts with or without b. prefix.'),
   status: z
-    .enum(['active', 'inactive', 'archived'])
+    // The values the Construction Admin API filters on; it answers 400 to any other.
+    .enum(['active', 'pending', 'archived', 'suspended'])
     .optional()
     .describe('Filter by project status. Omit to return all.'),
   limit: z.number().int().min(1).max(200).default(50).describe('Max results per page.'),

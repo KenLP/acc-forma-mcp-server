@@ -35,7 +35,7 @@
     { "name": "issues_list_root_causes", "description": "List the configured root-cause categories for a project.", "mutating": false },
     { "name": "issues_get_user_me", "description": "Get the current identity's permission flags for the Issues module.", "mutating": false },
     { "name": "issues_list_attrs", "description": "List custom attribute definitions configured for a project's issues.", "mutating": false },
-    { "name": "issues_list_attachments", "description": "List files and links attached to an issue, paginated.", "mutating": false },
+    { "name": "issues_list_attachments", "description": "List files attached to an issue, paginated.", "mutating": false },
 
     { "name": "reviews_list", "description": "List the reviews in a project, with status and due date.", "mutating": false },
     { "name": "reviews_get", "description": "Get a single review, including its status and current step.", "mutating": false },
