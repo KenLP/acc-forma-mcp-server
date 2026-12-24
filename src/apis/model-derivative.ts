@@ -280,6 +280,18 @@ function toNumber(v: unknown): number | undefined {
   return undefined;
 }
 
+/**
+ * The unit text that follows the number in an MD parameter value ("465.6 ft^2" → "ft^2",
+ * "4.486 m^2" → "m^2"). Empty for a bare number or a value with no trailing text. Model
+ * Derivative writes each value in the unit the model displays, so this is the only place the
+ * unit of a sum can be read from. Exported for unit tests.
+ */
+export function unitSuffix(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const m = v.replace(/,/g, '').match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?\s*(.*)$/i);
+  return m ? (m[1] ?? '').trim() : '';
+}
+
 interface MdTreeNode {
   objectid?: number;
   name?: string;
@@ -401,12 +413,22 @@ export interface MdAggregateGroup {
   sums: Record<string, number>;
 }
 
+/** A field whose values are not plain quantities (feet-and-inches text) yields a different
+ *  suffix per value; the report keeps the most frequent few. */
+const MAX_UNITS_REPORTED = 4;
+
 export interface MdAggregateResult {
   groups: MdAggregateGroup[];
   /** Elements that matched the category filter and were grouped. */
   totalCount: number;
   /** Grand total per summed field across all groups. */
   grandTotals: Record<string, number>;
+  /**
+   * Units seen on the summed values, per field, most frequent first (e.g. {"Area": ["m^2"]}).
+   * An empty list means the values carried no unit text; more than one entry means the sum
+   * adds values written in different units.
+   */
+  units: Record<string, string[]>;
   groupByField: string;
   sumFields: string[];
   /** Total elements scanned from the model (before category filtering). */
@@ -455,6 +477,7 @@ export async function aggregateMdProperties(
   const categoryMap = categoryFilter ? await getMdCategoryMap(auth, urn, guid) : undefined;
 
   const groups = new Map<string, { count: number; sums: Record<string, number> }>();
+  const unitCounts = new Map<string, Map<string, number>>(sumFields.map((f) => [f, new Map()]));
   let scanned = 0;
   let matched = 0;
   let truncated = false;
@@ -493,7 +516,13 @@ export async function aggregateMdProperties(
       for (const sf of sumFields) {
         const hit = findParam(props, sf);
         const n = hit ? toNumber(hit.value) : undefined;
-        if (n !== undefined) g.sums[sf] = (g.sums[sf] ?? 0) + n;
+        if (n === undefined) continue;
+        g.sums[sf] = (g.sums[sf] ?? 0) + n;
+        const unit = unitSuffix(hit?.value);
+        if (unit) {
+          const counts = unitCounts.get(sf)!;
+          counts.set(unit, (counts.get(unit) ?? 0) + 1);
+        }
       }
     }
 
@@ -509,10 +538,19 @@ export async function aggregateMdProperties(
     for (const [k, v] of Object.entries(g.sums)) grandTotals[k] = (grandTotals[k] ?? 0) + v;
   }
 
+  const units: Record<string, string[]> = {};
+  for (const [field, counts] of unitCounts) {
+    units[field] = Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([unit]) => unit)
+      .slice(0, MAX_UNITS_REPORTED);
+  }
+
   return {
     groups: groupArr,
     totalCount: matched,
     grandTotals,
+    units,
     groupByField: groupBy,
     sumFields,
     scanned,

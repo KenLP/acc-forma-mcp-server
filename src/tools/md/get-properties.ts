@@ -137,13 +137,27 @@ export const mdGetPropertiesTool: ReadToolDef<typeof inputSchema> = {
 
       const num = (n: number): string =>
         n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+      // A unit is printed next to a sum only when every summed value of that field carried
+      // the same one; the footer spells out the other two cases.
+      const unitOf = (f: string): string => {
+        const seen = agg.units[f] ?? [];
+        return seen.length === 1 ? ` ${seen[0]}` : '';
+      };
       const sumStr = (sums: Record<string, number>): string =>
         agg.sumFields
           .map((f) => {
             const v = sums[f];
-            return `Σ${f} ${v !== undefined ? num(v) : '—'}`;
+            return `Σ${f} ${v !== undefined ? num(v) + unitOf(f) : '—'}`;
           })
           .join(', ');
+      const unitNote = agg.sumFields
+        .map((f) => {
+          const seen = agg.units[f] ?? [];
+          if (seen.length === 0) return `${f}: the values carry no unit text`;
+          if (seen.length === 1) return `${f} in ${seen[0]}, as written in the model values`;
+          return `${f}: values carry different unit text (${seen.join(', ')}), so this sum mixes units`;
+        })
+        .join('; ');
 
       const catLabel = input.category_filter ?? 'elements';
       const rows = agg.groups.map(
@@ -151,8 +165,8 @@ export const mdGetPropertiesTool: ReadToolDef<typeof inputSchema> = {
       );
       const totals = `Total: ${agg.totalCount} ${catLabel}, ${sumStr(agg.grandTotals)}`;
       const note =
-        `\n\n(Summed server-side across all ${agg.scanned} scanned elements — ` +
-        `values in model units, ft² for US-imperial Revit.` +
+        `\n\n(Summed server-side across all ${agg.scanned} scanned elements. ` +
+        `Units: ${unitNote}.` +
         (agg.truncated ? ' ⚠️ scan hit the safety cap; totals may be partial.' : '') +
         ')';
 
@@ -170,6 +184,7 @@ export const mdGetPropertiesTool: ReadToolDef<typeof inputSchema> = {
           groups: agg.groups,
           totalCount: agg.totalCount,
           grandTotals: agg.grandTotals,
+          units: agg.units,
           groupByField: agg.groupByField,
           sumFields: agg.sumFields,
           scanned: agg.scanned,
