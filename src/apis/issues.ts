@@ -1,3 +1,4 @@
+import { pathSegment } from '../utils/path-segment.js';
 import { apsRequest } from '../http/client.js';
 import type { AuthProvider } from '../auth/index.js';
 import { stripBPrefix } from '../utils/project-id.js';
@@ -144,7 +145,7 @@ export async function listIssueTypes(
       title: string;
       subtypes: Array<{ id: string; title: string; isActive?: boolean }>;
     }>;
-  }>(auth, `/construction/issues/v1/projects/${pid}/issue-types?include=subtypes`, {
+  }>(auth, `/construction/issues/v1/projects/${pathSegment(pid)}/issue-types?include=subtypes`, {
     baseUrl: APS_BASE,
   });
   return (data.results ?? []).map((t) => ({
@@ -183,7 +184,7 @@ export async function listIssues(
 
   return apsRequest(
     auth,
-    `/construction/issues/v1/projects/${pid}/issues`,
+    `/construction/issues/v1/projects/${pathSegment(pid)}/issues`,
     { baseUrl: APS_BASE, params: query },
   );
 }
@@ -194,7 +195,7 @@ export async function getIssue(
   issueId: string,
 ): Promise<Issue> {
   const pid = stripBPrefix(projectId);
-  return apsRequest<Issue>(auth, `/construction/issues/v1/projects/${pid}/issues/${issueId}`, {
+  return apsRequest<Issue>(auth, `/construction/issues/v1/projects/${pathSegment(pid)}/issues/${pathSegment(issueId)}`, {
     baseUrl: APS_BASE,
   });
 }
@@ -205,7 +206,7 @@ export async function createIssue(
   payload: CreateIssuePayload,
 ): Promise<Issue> {
   const pid = stripBPrefix(projectId);
-  return apsRequest<Issue>(auth, `/construction/issues/v1/projects/${pid}/issues`, {
+  return apsRequest<Issue>(auth, `/construction/issues/v1/projects/${pathSegment(pid)}/issues`, {
     baseUrl: APS_BASE,
     method: 'POST',
     body: payload,
@@ -219,7 +220,7 @@ export async function listRootCauses(
   const pid = stripBPrefix(projectId);
   const data = await apsRequest<{ results: RootCause[] }>(
     auth,
-    `/construction/issues/v1/projects/${pid}/root-cause-categories`,
+    `/construction/issues/v1/projects/${pathSegment(pid)}/root-cause-categories`,
     { baseUrl: APS_BASE },
   );
   return data.results ?? [];
@@ -249,7 +250,7 @@ export async function updateIssue(
   const pid = stripBPrefix(projectId);
   return apsRequest<Issue>(
     auth,
-    `/construction/issues/v1/projects/${pid}/issues/${issueId}`,
+    `/construction/issues/v1/projects/${pathSegment(pid)}/issues/${pathSegment(issueId)}`,
     { baseUrl: APS_BASE, method: 'PATCH', body: payload },
   );
 }
@@ -272,7 +273,7 @@ export async function listIssueComments(
   const pid = stripBPrefix(projectId);
   return apsRequest(
     auth,
-    `/construction/issues/v1/projects/${pid}/issues/${issueId}/comments`,
+    `/construction/issues/v1/projects/${pathSegment(pid)}/issues/${pathSegment(issueId)}/comments`,
     { baseUrl: APS_BASE, params: params as Record<string, string | number | undefined> },
   );
 }
@@ -286,7 +287,7 @@ export async function addIssueComment(
   const pid = stripBPrefix(projectId);
   return apsRequest<IssueComment>(
     auth,
-    `/construction/issues/v1/projects/${pid}/issues/${issueId}/comments`,
+    `/construction/issues/v1/projects/${pathSegment(pid)}/issues/${pathSegment(issueId)}/comments`,
     { baseUrl: APS_BASE, method: 'POST', body: { body } },
   );
 }
@@ -343,7 +344,7 @@ export async function getIssueUserMe(
   const pid = stripBPrefix(projectId);
   return apsRequest<IssueUserProfile>(
     auth,
-    `/construction/issues/v1/projects/${pid}/users/me`,
+    `/construction/issues/v1/projects/${pathSegment(pid)}/users/me`,
     { baseUrl: APS_BASE },
   );
 }
@@ -382,7 +383,7 @@ export async function listIssueAttrs(
   const pid = stripBPrefix(projectId);
   const data = await apsRequest<{ results: RawAttrDefinition[] }>(
     auth,
-    `/construction/issues/v1/projects/${pid}/issue-attribute-definitions`,
+    `/construction/issues/v1/projects/${pathSegment(pid)}/issue-attribute-definitions`,
     { baseUrl: APS_BASE },
   );
   return (data.results ?? []).map((a) => ({
@@ -412,7 +413,7 @@ export async function listIssueAttachments(
   const pid = stripBPrefix(projectId);
   return apsRequest(
     auth,
-    `/construction/issues/v1/projects/${pid}/issues/${issueId}/attachments`,
+    `/construction/issues/v1/projects/${pathSegment(pid)}/issues/${pathSegment(issueId)}/attachments`,
     { baseUrl: APS_BASE, params: params as Record<string, string | number | undefined> },
   );
 }

@@ -1,3 +1,4 @@
+import { pathSegment } from '../utils/path-segment.js';
 import { gunzipSync } from 'node:zlib';
 import { apsRequest } from '../http/client.js';
 import type { AuthProvider } from '../auth/index.js';
@@ -152,7 +153,7 @@ export async function listModelSets(auth: AuthProvider, projectId: string): Prom
   const c = stripBPrefix(projectId);
   const data = await apsRequest<{ modelSets?: ModelSet[] }>(
     auth,
-    `/bim360/modelset/v3/containers/${c}/modelsets`,
+    `/bim360/modelset/v3/containers/${pathSegment(c)}/modelsets`,
     { baseUrl: APS_BASE },
   );
   return data.modelSets ?? [];
@@ -166,7 +167,7 @@ export async function getLatestModelSetVersion(
   const c = stripBPrefix(projectId);
   return apsRequest<ModelSetVersion>(
     auth,
-    `/bim360/modelset/v3/containers/${c}/modelsets/${modelSetId}/versions/latest`,
+    `/bim360/modelset/v3/containers/${pathSegment(c)}/modelsets/${pathSegment(modelSetId)}/versions/latest`,
     { baseUrl: APS_BASE },
   );
 }
@@ -180,7 +181,7 @@ export async function listClashTests(
   const c = stripBPrefix(projectId);
   const data = await apsRequest<{ tests?: ClashTest[] }>(
     auth,
-    `/bim360/clash/v3/containers/${c}/modelsets/${modelSetId}/versions/${version}/tests`,
+    `/bim360/clash/v3/containers/${pathSegment(c)}/modelsets/${pathSegment(modelSetId)}/versions/${pathSegment(version)}/tests`,
     { baseUrl: APS_BASE },
   );
   return data.tests ?? [];
@@ -265,7 +266,7 @@ export async function getClashResults(
 
   const resData = await apsRequest<{ resources?: Array<{ type: string; url: string }> }>(
     auth,
-    `/bim360/clash/v3/containers/${c}/tests/${test.id}/resources`,
+    `/bim360/clash/v3/containers/${pathSegment(c)}/tests/${pathSegment(test.id)}/resources`,
     { baseUrl: APS_BASE },
   );
 

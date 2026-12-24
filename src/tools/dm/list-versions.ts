@@ -1,15 +1,12 @@
+import { dmUrnSchema, projectIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
 import { listItemVersions } from '../../apis/data-management.js';
 
 const inputSchema = z.object({
-  project_id: z
-    .string()
-    .min(1)
+  project_id: projectIdSchema
     .describe('Project ID from dm_list_projects. Accepts with or without b. prefix.'),
-  item_id: z
-    .string()
-    .min(1)
+  item_id: dmUrnSchema
     .describe('Item ID from dm_list_folder_contents or dm_get_item.'),
 });
 

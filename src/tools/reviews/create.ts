@@ -1,3 +1,4 @@
+import { projectIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { MutationToolDef } from '../_types.js';
 import { createReview } from '../../apis/reviews.js';
@@ -5,7 +6,7 @@ import { registerValidator, BusinessRuleError } from '../../safety/business-rule
 import { stripBPrefix } from '../../utils/project-id.js';
 
 const inputSchema = z.object({
-  project_id: z.string().min(1).describe('ACC project ID.'),
+  project_id: projectIdSchema.describe('ACC project ID.'),
   name: z.string().min(1).max(500).describe('Review name (required, max 500 characters).'),
   workflow_id: z
     .string()

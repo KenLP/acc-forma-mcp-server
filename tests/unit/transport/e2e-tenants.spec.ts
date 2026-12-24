@@ -354,8 +354,8 @@ describe('transport/http e2e — audit isolation across tenants', () => {
  */
 describe('transport/http e2e — approval token isolation across tenants', () => {
   const payload = {
-    project_id: 'b.e2e-cross-tenant-test',
-    issue_id: 'issue-e2e-cross-tenant-test',
+    project_id: 'b.11111111-1111-4111-8111-111111111111',
+    issue_id: '22222222-2222-4222-8222-222222222222',
     body: 'e2e cross-tenant token isolation probe',
   };
 

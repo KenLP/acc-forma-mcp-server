@@ -1,11 +1,10 @@
+import { resourceIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
 import { adminListUsers } from '../../apis/admin.js';
 
 const inputSchema = z.object({
-  hub_id: z
-    .string()
-    .min(1)
+  hub_id: resourceIdSchema
     .describe('Hub (Account) ID. Get from dm_list_hubs.'),
   limit: z.number().int().min(1).max(200).default(50).describe('Max results per page.'),
   offset: z.number().int().min(0).default(0).describe('Pagination offset.'),

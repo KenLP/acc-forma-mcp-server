@@ -15,7 +15,7 @@ export const stripBPrefix = (id: string): string => {
 
 /** Ensure "b." prefix — Data Management + Admin take prefixed form */
 export const addBPrefix = (id: string): string =>
-  id.startsWith('b.') ? id : `b.${id}`;
+  id.startsWith('b.') ? id : `b.${id.startsWith('urn:adsk.workspace:env.project:') ? stripBPrefix(id) : id}`;
 
 /** Return both forms for allow-list matching */
 export const normalizeProjectId = (id: string): { withPrefix: string; bare: string } => ({

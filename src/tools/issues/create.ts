@@ -1,3 +1,5 @@
+import { pathSegment } from '../../utils/path-segment.js';
+import { projectIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { MutationToolDef } from '../_types.js';
 import { createIssue, listIssueTypes, type LinkedDocument } from '../../apis/issues.js';
@@ -10,9 +12,7 @@ const APS_BASE = 'https://developer.api.autodesk.com';
 // ---- Input schema ----------------------------------------------------------
 
 const inputSchema = z.object({
-  project_id: z
-    .string()
-    .min(1)
+  project_id: projectIdSchema
     .describe(
       'ACC project ID (with or without b. prefix). ' +
         'Get from dm_list_projects or admin_list_projects.',
@@ -274,7 +274,7 @@ export const createIssueTool: MutationToolDef<typeof inputSchema> = {
 
   buildPreview: async (input, ctx) => {
     const pid = stripBPrefix(input.project_id);
-    const url = `${APS_BASE}/construction/issues/v1/projects/${pid}/issues`;
+    const url = `${APS_BASE}/construction/issues/v1/projects/${pathSegment(pid)}/issues`;
 
     // Validate issue_subtype_id exists AND is active in this project. APS will return
     // 400 "issueSubtype should be active" on execute if we send an inactive id, so the

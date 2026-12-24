@@ -58,7 +58,7 @@ describe('issues_create buildPreview — linked_documents pushpin plumbing', () 
   });
 
   const baseInput = {
-    project_id: 'b.proj-1',
+    project_id: 'b.11111111-1111-4111-8111-111111111111',
     title: 'Wall clashes with duct',
     status: 'open' as const,
     published: false,

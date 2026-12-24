@@ -1,3 +1,5 @@
+import { pathSegment } from '../../utils/path-segment.js';
+import { projectIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { MutationToolDef, ToolContext } from '../_types.js';
 import {
@@ -41,9 +43,7 @@ function lineageFromVersionUrn(versionUrn: string): string {
 // ---- Input schema ----------------------------------------------------------
 
 const inputSchema = z.object({
-  project_id: z
-    .string()
-    .min(1)
+  project_id: projectIdSchema
     .describe(
       'ACC project ID (with or without b. prefix). Get from dm_list_projects or admin_list_projects.',
     ),
@@ -285,7 +285,7 @@ async function resolvePin(input: PinElementInput, ctx: ToolContext): Promise<Res
           };
         }>;
       }>;
-    }>(ctx.auth, `/construction/issues/v1/projects/${pid}/issues`, {
+    }>(ctx.auth, `/construction/issues/v1/projects/${pathSegment(pid)}/issues`, {
       baseUrl: APS_BASE,
       params: { 'filter[linkedDocumentUrn]': lineageUrn, limit: 5 },
     });
@@ -454,7 +454,7 @@ export const pinElementTool: MutationToolDef<typeof inputSchema, PinElementExecu
   buildPreview: async (input, ctx) => {
     const pid = stripBPrefix(input.project_id);
     const resolved = await resolvePin(input, ctx);
-    const url = `${APS_BASE}/construction/issues/v1/projects/${pid}/issues`;
+    const url = `${APS_BASE}/construction/issues/v1/projects/${pathSegment(pid)}/issues`;
 
     const pos = resolved.viewerPosition;
     const posStr = `(${pos.x.toFixed(4)}, ${pos.y.toFixed(4)}, ${pos.z.toFixed(4)})`;

@@ -1,3 +1,4 @@
+import { pathSegment } from '../utils/path-segment.js';
 import { apsRequest } from '../http/client.js';
 import type { AuthProvider } from '../auth/index.js';
 
@@ -90,14 +91,14 @@ export interface MdTranslationJob {
 export async function getMdManifest(auth: AuthProvider, urn: string): Promise<MdManifest> {
   return apsRequest<MdManifest>(
     auth,
-    `/modelderivative/v2/designdata/${encodeMdUrn(urn)}/manifest`,
+    `/modelderivative/v2/designdata/${pathSegment(encodeMdUrn(urn))}/manifest`,
   );
 }
 
 export async function getMdViews(auth: AuthProvider, urn: string): Promise<MdView[]> {
   const resp = await apsRequest<{
     data: { metadata: Array<{ guid: string; name: string; role: string }> };
-  }>(auth, `/modelderivative/v2/designdata/${encodeMdUrn(urn)}/metadata`);
+  }>(auth, `/modelderivative/v2/designdata/${pathSegment(encodeMdUrn(urn))}/metadata`);
   return (resp.data?.metadata ?? []).map((m) => ({
     guid: m.guid,
     name: m.name,
@@ -298,7 +299,7 @@ export async function getMdCategoryMap(
   const encoded = encodeMdUrn(urn);
   const resp = await apsRequest<{ data?: { objects?: MdTreeNode[] } }>(
     auth,
-    `/modelderivative/v2/designdata/${encoded}/metadata/${viewGuid}`,
+    `/modelderivative/v2/designdata/${pathSegment(encoded)}/metadata/${pathSegment(viewGuid)}`,
     { params: { forceget: true } },
   );
   const map = new Map<number, string>();
@@ -346,7 +347,7 @@ export async function getMdProperties(
 
     const resp = await apsRequest<RawPropertiesResp>(
       auth,
-      `/modelderivative/v2/designdata/${encoded}/metadata/${guid}/properties`,
+      `/modelderivative/v2/designdata/${pathSegment(encoded)}/metadata/${pathSegment(guid)}/properties`,
       { params },
     );
 
@@ -465,7 +466,7 @@ export async function aggregateMdProperties(
 
     const resp = await apsRequest<RawPropertiesResp>(
       auth,
-      `/modelderivative/v2/designdata/${encoded}/metadata/${guid}/properties`,
+      `/modelderivative/v2/designdata/${pathSegment(encoded)}/metadata/${pathSegment(guid)}/properties`,
       { params },
     );
 

@@ -1,3 +1,4 @@
+import { resourceIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { MutationToolDef } from '../_types.js';
 import { deleteHook, systemForEvent, DM_EVENTS, ISSUE_EVENTS } from '../../apis/webhooks.js';
@@ -11,7 +12,7 @@ const inputSchema = z.object({
       'The event the hook is registered for. Required — the delete endpoint is addressed by ' +
         'system and event, not by hookId alone. Read it from webhooks_list.',
     ),
-  hook_id: z.string().min(1).describe('hookId from webhooks_list or webhooks_create.'),
+  hook_id: resourceIdSchema.describe('hookId from webhooks_list or webhooks_create.'),
 });
 
 export const webhooksDeleteTool: MutationToolDef<typeof inputSchema> = {

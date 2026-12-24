@@ -1,18 +1,15 @@
+import { issueIdSchema, projectIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
 import { listIssueAttachments } from '../../apis/issues.js';
 
 const inputSchema = z.object({
-  project_id: z
-    .string()
-    .min(1)
+  project_id: projectIdSchema
     .describe(
       'ACC project ID (with or without b. prefix). ' +
         'Get from dm_list_projects or admin_list_projects.',
     ),
-  issue_id: z
-    .string()
-    .min(1)
+  issue_id: issueIdSchema
     .describe('Issue ID to list attachments for. Get from issues_list or issues_get.'),
   limit: z
     .number()

@@ -1,12 +1,11 @@
+import { projectIdSchema, resourceIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
 import { listTopFolders } from '../../apis/data-management.js';
 
 const inputSchema = z.object({
-  hub_id: z.string().min(1).describe('Hub ID from dm_list_hubs.'),
-  project_id: z
-    .string()
-    .min(1)
+  hub_id: resourceIdSchema.describe('Hub ID from dm_list_hubs.'),
+  project_id: projectIdSchema
     .describe('Project ID from dm_list_projects. Accepts with or without b. prefix.'),
 });
 

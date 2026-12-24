@@ -1,3 +1,4 @@
+import { pathSegment } from '../utils/path-segment.js';
 import { apsRequest } from '../http/client.js';
 import type { AuthProvider } from '../auth/index.js';
 import { stripBPrefix } from '../utils/project-id.js';
@@ -59,7 +60,7 @@ export async function adminListProjects(
     results?: AdminProject[];
     data?: AdminProject[];
     pagination?: AdminPagination;
-  }>(auth, `/hq/v1/accounts/${accountId}/projects`, {
+  }>(auth, `/hq/v1/accounts/${pathSegment(accountId)}/projects`, {
     baseUrl: APS_BASE,
     params: params as Record<string, string | number | boolean | undefined>,
   });
@@ -78,7 +79,7 @@ export async function adminGetProject(
   const pid = stripBPrefix(projectId);
   return apsRequest<AdminProject>(
     auth,
-    `/hq/v1/accounts/${accountId}/projects/${pid}`,
+    `/hq/v1/accounts/${pathSegment(accountId)}/projects/${pathSegment(pid)}`,
     { baseUrl: APS_BASE },
   );
 }
@@ -93,7 +94,7 @@ export async function adminListUsers(
     results?: AdminUser[];
     data?: AdminUser[];
     pagination?: AdminPagination;
-  }>(auth, `/hq/v1/accounts/${accountId}/users`, {
+  }>(auth, `/hq/v1/accounts/${pathSegment(accountId)}/users`, {
     baseUrl: APS_BASE,
     params: params as Record<string, string | number | boolean | undefined>,
   });
@@ -113,7 +114,7 @@ export async function adminListCompanies(
     results?: AdminCompany[];
     data?: AdminCompany[];
     pagination?: AdminPagination;
-  }>(auth, `/hq/v1/accounts/${accountId}/companies`, {
+  }>(auth, `/hq/v1/accounts/${pathSegment(accountId)}/companies`, {
     baseUrl: APS_BASE,
     params: params as Record<string, string | number | boolean | undefined>,
   });

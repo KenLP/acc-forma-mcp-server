@@ -1,12 +1,11 @@
+import { resourceIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
 import { adminListProjects } from '../../apis/admin.js';
 import { isProjectAllowed, isProjectAllowlistActive } from '../../safety/allowlist.js';
 
 const inputSchema = z.object({
-  hub_id: z
-    .string()
-    .min(1)
+  hub_id: resourceIdSchema
     .describe('Hub (Account) ID. Get from dm_list_hubs. Accepts with or without b. prefix.'),
   status: z
     .enum(['active', 'inactive', 'archived'])

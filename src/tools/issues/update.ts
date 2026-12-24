@@ -1,3 +1,5 @@
+import { pathSegment } from '../../utils/path-segment.js';
+import { issueIdSchema, projectIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { MutationToolDef } from '../_types.js';
 import { updateIssue } from '../../apis/issues.js';
@@ -9,16 +11,12 @@ const APS_BASE = 'https://developer.api.autodesk.com';
 // ---- Input schema -----------------------------------------------------------
 
 const inputSchema = z.object({
-  project_id: z
-    .string()
-    .min(1)
+  project_id: projectIdSchema
     .describe(
       'ACC project ID (with or without b. prefix). ' +
         'Get from dm_list_projects or admin_list_projects.',
     ),
-  issue_id: z
-    .string()
-    .min(1)
+  issue_id: issueIdSchema
     .describe('ID of the issue to update. Get from issues_list or issues_get.'),
 
   // Updatable fields — all optional (at least one must be provided)
@@ -152,7 +150,7 @@ export const updateIssueTool: MutationToolDef<typeof inputSchema> = {
   // eslint-disable-next-line @typescript-eslint/require-await
   buildPreview: async (input, _ctx) => {
     const pid = stripBPrefix(input.project_id);
-    const url = `${APS_BASE}/construction/issues/v1/projects/${pid}/issues/${input.issue_id}`;
+    const url = `${APS_BASE}/construction/issues/v1/projects/${pathSegment(pid)}/issues/${pathSegment(input.issue_id)}`;
 
     // Build sparse PATCH body — only include explicitly-set fields
     const body: Record<string, unknown> = {};
