@@ -1,12 +1,18 @@
 import { resourceIdSchema } from '../_ids.js';
 import { z } from 'zod';
 import type { ReadToolDef } from '../_types.js';
-import { adminListUsers } from '../../apis/admin.js';
+import { adminListUsers, ADMIN_USERS_MAX_LIMIT } from '../../apis/admin.js';
 
 const inputSchema = z.object({
   hub_id: resourceIdSchema
     .describe('Hub (Account) ID. Get from dm_list_hubs.'),
-  limit: z.number().int().min(1).max(200).default(50).describe('Max results per page.'),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(ADMIN_USERS_MAX_LIMIT)
+    .default(50)
+    .describe('Max results per page (the API accepts at most 100).'),
   offset: z.number().int().min(0).default(0).describe('Pagination offset.'),
 });
 
@@ -51,16 +57,20 @@ export const adminListUsersTool: ReadToolDef<typeof inputSchema> = {
 
     const lines = results.map(
       (u) =>
-        `• ${u.name}  <${u.email}>  (ID: ${u.id})` +
-        (u.roleName ? `  [${u.roleName}]` : ''),
+        `• ${u.name}  <${u.email}>  (Autodesk ID: ${u.autodeskId ?? 'none'}, status: ${u.status})` +
+        (u.roleName ? `  [${u.roleName}]` : '') +
+        (u.companyName ? `  ${u.companyName}` : ''),
     );
+    const more = pagination.hasMore
+      ? `More may follow at offset ${String(pagination.nextOffset)}; the API reports no total.`
+      : 'This is the last page.';
 
     return {
       content: [
         {
           type: 'text',
           text:
-            `Found ${pagination.totalResults} user(s) (showing ${results.length}):\n\n` +
+            `${results.length} user(s) from offset ${pagination.offset}. ${more}\n\n` +
             lines.join('\n'),
         },
       ],
