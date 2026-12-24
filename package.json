@@ -1,6 +1,6 @@
 {
   "name": "acc-forma-mcp-server",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Safety-first MCP server for Autodesk Forma (ACC). Every write is dry-runnable, audit-logged, and scope-guarded.",
   "type": "module",
   "license": "MIT",
@@ -95,7 +95,7 @@
     "overrides": {
       "form-data": "^4.0.6",
       "hono": "^4.13.26",
-      "axios": ">=1.20.0",
+      "axios": "^1.22.0",
       "fast-uri": "^4.2.3",
       "ip-address": "^10.7.4",
       "qs": "^6.16.1",
