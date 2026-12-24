@@ -97,13 +97,12 @@ written, not merely redacted (`src/safety/audit-summary.ts`).
 - **Audit writes are fail-open by default** (`FORMA_AUDIT_FAIL_CLOSED=false`). If the write to
   disk itself fails (full disk, permission error), the server logs that failure and lets the
   call proceed anyway — the mutation still executes, it is simply missing its audit entry.
-  Set `FORMA_AUDIT_FAIL_CLOSED=true` to make a write failure abort the call instead (see
+  Set `FORMA_AUDIT_FAIL_CLOSED=true` to stop before execution if intent logging fails. A failed result log cannot undo a write (see
   `docs/SAFETY.md` for the retry-safety implications of each setting).
 - **Read-tool calls are logged by default** (`FORMA_AUDIT_INCLUDE_READS=true`, the hosted
   service's setting), but this is operator-configurable: setting it to `false` stops read
-  calls from being logged at all. Mutating calls are always logged regardless of this setting.
-- **`FORMA_MUTATION_MODE=client_approval_only` skips both the preview step and this server's
-  own approval-token verification.** In that mode the server trusts the connecting MCP client
+  calls from being logged at all. Mutation logging is always attempted. The intent and outcome share an `operation_id`.
+- **`FORMA_MUTATION_MODE=client_approval_only` skips token verification for explicit `dry_run=false`.** True or omitted returns a preview. In that mode the server trusts the connecting MCP client
   to have already obtained the user's approval before it calls with `dry_run=false` — it does
   not independently re-check that a preview was shown or that the executed payload matches
   one. The hosted service's default is `preview_required`, which does not have this gap.

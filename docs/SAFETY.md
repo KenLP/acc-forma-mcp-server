@@ -11,14 +11,14 @@ Every mutation tool call passes through this pipeline in order:
    └─ mismatch      → audit "denied_auth_mode" + stop
 1. Allow-list check      (per the tool's declared scope — see "Allow-list scoping")
    └─ refused       → audit "denied_allowlist" + stop
-2. Readonly mode check   (FORMA_READONLY / FORMA_MUTATION_MODE=readonly)
+2. FORMA_READONLY=true or FORMA_MUTATION_MODE=readonly rejects both preview and execution.
    └─ refused       → audit "denied_readonly" + stop
 3. Rate governance       (per-tool per-project hourly limits)
    └─ over limit    → audit "denied_rate_limit" + stop
 4. Business rules        (local validators — no APS call)
    └─ violated      → audit "denied_business_rule" + stop
 5. Build preview         (resolve full APS request — may call APS for validation)
-   └─ dry_run=true  → audit "preview" + return DryRunPreview + approval_token (stop here)
+   └─ dry_run=true or omitted (including client_approval_only) → audit "preview" + return DryRunPreview + approval_token (stop here)
 6. Idempotency reserve   (only when idempotency_key is supplied; atomic claim of the key)
    └─ cache hit     → audit "idempotent_replay" + return the prior result (no APS call)
    └─ key reused for another operation → audit "denied_idempotency" + stop
@@ -29,7 +29,7 @@ Every mutation tool call passes through this pipeline in order:
 7. Approval token check  (only in preview_required mode)
    └─ no token      → audit "denied_missing_approval" + stop
    └─ bad token     → audit "denied_approval" + stop
-8. Execute APS call
+8. Log "executing" with operation_id, then execute the APS call
 9. Audit log entry       ("executed"; "failed_api" if APS returned an error;
                           "outcome_unknown" if the request got no response at all)
 ```
@@ -113,7 +113,8 @@ retained log is internally consistent, not as proof nothing was ever cut from it
 | Stage | Meaning |
 |---|---|
 | `preview` | dry_run=true returned — no APS write occurred |
-| `executed` | Write executed successfully |
+| `executing` | Intent before a mutation, paired with its result by `operation_id` |
+| `executed` | Tool completed successfully |
 | `denied_readonly` | Blocked by FORMA_READONLY or FORMA_MUTATION_MODE=readonly |
 | `denied_allowlist` | Project/hub not in allow-list |
 | `denied_rate_limit` | Local per-tool hourly quota exceeded |
@@ -259,8 +260,10 @@ Set `FORMA_PERSISTENCE_MODE=sqlite` to use a local SQLite database (path configu
 
 By default (`FORMA_AUDIT_FAIL_CLOSED=false`), if the audit JSONL file cannot be written (disk full, permission denied, etc.), the server **logs the error but continues** — the mutation result is returned normally without an audit record.
 
-Set `FORMA_AUDIT_FAIL_CLOSED=true` to surface audit write failures as errors. **Important caveat:** the audit write happens *after* the APS call, so if the write fails post-execution the APS change has already been applied. The error response distinguishes the two cases:
-- Audit failed *before* execution → "NOT executed — safe to retry"
+Set `FORMA_AUDIT_FAIL_CLOSED=true` to surface audit write failures as errors. A failed `executing` entry blocks execution and releases the idempotency reservation. A consumed token requires a new preview. A failed result entry cannot undo an APS change. The error response distinguishes the two cases:
+Use `meta_list_changelog` with `stage_filter=executing` to find intents. Match the `operation_id` against unfiltered results, including adjacent dates. An unmatched intent has an **unknown outcome**. Check APS before retrying. An explicit `outcome_unknown` needs the same check.
+
+- Audit failed *before* execution → preview again if the approval token was consumed
 - Audit failed *after* execution → "HAS been applied — do NOT retry"
 
 ### Audit hash chain: restart breaks the chain

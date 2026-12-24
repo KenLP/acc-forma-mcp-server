@@ -16,6 +16,7 @@ export class AuditPersistenceError extends Error {
 
 export type AuditStage =
   | 'preview'
+  | 'executing'
   | 'executed'
   | 'denied_readonly'
   | 'denied_allowlist'
@@ -47,6 +48,7 @@ export interface AuditEntry {
   kind: 'read' | 'mutation';
   stage: AuditStage;
   actor: { auth_mode: string; ssa_id: string | null; user_email: string | null };
+  operation_id?: string;
   project_id?: string;
   input_redacted: unknown;
   output_summary: unknown;
@@ -119,6 +121,7 @@ export function appendAuditEntry(
     tool: string;
     kind: 'read' | 'mutation';
     stage: AuditStage;
+    operationId?: string;
     projectId?: string;
     inputRedacted: unknown;
     outputSummary: unknown;
@@ -143,6 +146,7 @@ export function appendAuditEntry(
       tool: params.tool,
       kind: params.kind,
       stage: params.stage,
+      ...(params.operationId ? { operation_id: params.operationId } : {}),
       actor: {
         auth_mode: env.APS_AUTH_MODE,
         ssa_id: env.SSA_ID ?? null,

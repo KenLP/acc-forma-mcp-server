@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BIMLynx — Connect AI Assistants to Autodesk Forma</title>
-<meta name="description" content="BIMLynx is a safety-first MCP server that connects AI assistants to Autodesk Forma (ACC): issues, clash detection, design-version diffs, and quantity take-offs — with every write dry-run previewed and audit-logged. Runs on your own computer with your own Autodesk app, as a Claude Desktop extension.">
+<meta name="description" content="BIMLynx is a safety-first MCP server that connects AI assistants to Autodesk Forma (ACC): issues, clash detection, design-version diffs, and quantity take-offs — with dry-run previews and a local audit log. Runs on your own computer with your own Autodesk app, as a Claude Desktop extension.">
 <style>
   :root {
     --bg: #0e1116; --panel: #161b22; --text: #e6edf3; --muted: #9198a1;
@@ -76,7 +76,7 @@
 
   <figure>
     <img src="img/mcp_2.png" alt="A dry-run preview of creating an issue, showing the exact request body and asking for confirmation before creating it" loading="lazy">
-    <figcaption>Every write is previewed first. The dry-run shows the exact request that would be sent, then stops — nothing reaches the project until you confirm.</figcaption>
+    <figcaption>The default mode requires a preview. The dry-run shows the exact request that would be sent, then stops — nothing reaches the project until you confirm.</figcaption>
   </figure>
 
   <figure>
@@ -86,8 +86,8 @@
 
   <h2>Safety first</h2>
   <ul>
-    <li>Every write is previewed first — nothing mutates without an explicit, payload-bound approval</li>
-    <li>Hash-chained audit log of every action, kept on your own machine</li>
+    <li>The default mode requires a preview and payload-bound approval. Client approval mode allows explicit execution in one call.</li>
+    <li>Local hash-chained audit log. Logging is fail-open by default, so a disk error can leave a gap.</li>
     <li>Runs on your own computer with your organization's own Autodesk app — API usage counts against your own Autodesk subscription, and project data goes only between your computer and Autodesk</li>
     <li>Works as a dedicated robot account that sees only the Forma (ACC) projects your admin invites it into; its key stays in a private folder on your machine and never appears in chat, logs or the audit trail</li>
   </ul>

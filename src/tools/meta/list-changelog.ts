@@ -20,6 +20,7 @@ const inputSchema = z.object({
   stage_filter: z
     .enum([
       'preview',
+      'executing',
       'executed',
       'denied_readonly',
       'denied_allowlist',
@@ -125,6 +126,7 @@ export const metaListChangelogTool: ReadToolDef<typeof inputSchema> = {
     const lines = entries.map(
       (e) =>
         `[${e.ts.slice(11, 19)}] [${e.stage.toUpperCase().padEnd(22)}] ${e.tool}` +
+        (e.operation_id ? `  operation:${e.operation_id}` : '') +
         (e.project_id ? `  project:${e.project_id}` : ''),
     );
 
