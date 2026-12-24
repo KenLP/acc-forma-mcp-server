@@ -55,6 +55,12 @@ describe('wrapMutationTool — idempotency_key is reserved while the operation r
       title: 'Test',
       description: 'Test',
       kind: 'mutation',
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
       scopes: ['data:write'],
       scope: { kind: 'dm' },
       inputSchema: schema,

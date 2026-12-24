@@ -71,7 +71,7 @@ export type McpToolResult = {
 export interface ReadToolDef<TSchema extends z.ZodTypeAny> {
   name: string;
   title: string;
-  annotations?: ToolHints;
+  annotations: ToolHints;
   description: string;
   kind: 'read';
   scopes: string[];
@@ -126,7 +126,7 @@ export interface MutationPreviewResult<TPayload = unknown> {
 export interface MutationToolDef<TSchema extends z.ZodTypeAny, TPayload = unknown> {
   name: string;
   title: string;
-  annotations?: ToolHints;
+  annotations: ToolHints;
   description: string;
   kind: 'mutation';
   scopes: string[];

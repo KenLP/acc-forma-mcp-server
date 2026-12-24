@@ -79,9 +79,9 @@ export const mpDiffVersionsTool: ReadToolDef<typeof inputSchema> = {
     'in-progress computation.',
   kind: 'read',
   annotations: {
-    readOnlyHint: false,
+    readOnlyHint: true,
     destructiveHint: false,
-    idempotentHint: false,
+    idempotentHint: true,
     openWorldHint: true,
   },
   scopes: ['data:read'],

@@ -47,6 +47,12 @@ function makeMinimalTool(): MutationToolDef<typeof schema> {
     title: 'Test Mutation',
     description: 'Minimal mutation tool for testing hub allow-list.',
     kind: 'mutation',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     scopes: ['data:write'],
     scope: { kind: 'dm' },
     inputSchema: schema,
